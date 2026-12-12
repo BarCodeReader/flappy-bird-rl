@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flappy Bird Pro · 进阶挑战与架构演进录</title>
+  <link rel="stylesheet" href="styles.css?v=3" />
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="top-page-switch">
+        <a class="page-tab" href="index.html">Part 1 · 基础 5 算法对比</a>
+        <a class="page-tab active" href="advanced.html">Part 2 · 进阶 200 管演进录 (红蓝变速 / 三段双通道 / 炸弹香蕉)</a>
+      </div>
+
+      <div class="hero-top" style="margin-top: 16px;">
+        <div>
+          <div class="eyebrow">ADVANCED VISION RL · ITERATIVE ENGINEERING JOURNAL</div>
+          <h1>Flappy Bird Pro · 进阶架构演进录</h1>
+          <p class="subtitle">
+            在基础版基础上引入 <strong>红/蓝动态变速</strong>（1.4× 加速 / 0.7× 减速）、<strong>10% 三段式双通道</strong>、
+            <strong>即死炸弹（最多 1 通道）</strong> 与 <strong>+1 分香蕉（1~2 通道）</strong>。完整记录从 Part 1 基线迁移（V0）
+            → 视觉骨干升级（V1）→ 课程学习（V2）→ 终极 On-Policy (V3 PPO) &amp; Off-Policy (V3 D3QN) 对照的真实问题诊断与架构迭代。
+          </p>
+        </div>
+        <div class="hero-meta" id="adv-hardware-badges"></div>
+      </div>
+
+      <nav class="section-nav">
+        <a href="#mechanics">进阶环境机制</a>
+        <a href="#journal">V0→V3 完整演进录</a>
+        <a href="#adv-curves">跨版本对比曲线</a>
+        <a href="#adv-videos">200 管道实机 MP4</a>
+        <a href="#adv-summary">终极 On/Off-Policy 对照</a>
+      </nav>
+
+      <div class="kpi-grid" id="adv-kpi-grid"></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Section 1: Mechanics & Visual Decoding -->
+    <section id="mechanics" class="section">
+      <div class="section-head">
+        <div>
+          <h2>一、进阶环境机制与纯视觉感知挑战（Flappy Bird Pro）</h2>
+          <p>所有信息均通过原生 Pygame 像素渲染呈现，Agent 不接受任何隐藏坐标，纯靠 CNN 视觉特征决策。</p>
+        </div>
+      </div>
+
+      <div class="mechanics-grid">
+        <div class="card">
+          <div class="card-title">三大核心进阶机制实拍（红加速 · 蓝减速 · 三段式双通道炸弹/香蕉）</div>
+          <div class="vision-img-wrap">
+            <img id="img-mechanics-strip" alt="Red, Blue, and Dual-Channel Mechanics" />
+          </div>
+          <div class="mech-rules-grid">
+            <div class="mech-rule">
+              <strong style="color:#f87171">红柱 (25%) · Turbo 1.4×</strong>
+              <span>穿过后水平卷屏加速至 5.6 px/帧（持续 2 柱），顶部亮红速条 + 速度线提示。</span>
+            </div>
+            <div class="mech-rule">
+              <strong style="color:#60a5fa">蓝柱 (25%) · Slow-Mo 0.7×</strong>
+              <span>穿过后减速至 2.8 px/帧，滞空与重力下落节奏改变，顶部亮蓝速条提示。</span>
+            </div>
+            <div class="mech-rule">
+              <strong style="color:#34d399">三段式双通道 (10%)</strong>
+              <span>上/中/下三段构成上下双通道；炸弹最多占 1 通道（即死），香蕉占 1~2 安全通道（+1 分）。</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">视觉骨干演进：Nature-CNN (84px) → CoordConv + IMPALA ResNet (96px)</div>
+          <div class="vision-img-wrap">
+            <img id="img-adv-stack" alt="96x96 4-frame RGB stack" />
+          </div>
+          <div class="cnn-pipeline-flow" style="margin-top:14px;">
+            <div class="pipe-node"><span>4×RGB + XY</span><strong>14 × 96 × 96</strong></div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-node"><span>IMPALA Stage 1</span><strong>32 × 48 × 48</strong></div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-node"><span>IMPALA Stage 2</span><strong>64 × 24 × 24</strong></div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-node"><span>IMPALA Stage 3</span><strong>64 × 12 × 12</strong></div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-node highlight"><span>LayerNorm Latent</span><strong>512-D → 256×2</strong></div>
+          </div>
+          <p class="caption">
+            相比 Nature-CNN 首层 <code>8×8 stride=4</code> 会模糊小体积的炸弹/香蕉，IMPALA 使用 <code>3×3 Conv + MaxPool + 残差跳连</code>
+            完整保留小物体边缘，配合 <strong>CoordConv (X,Y)</strong> 让网络精确锁定上下双通道与危险坐标。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Complete Iteration Lab Journal -->
+    <section id="journal" class="section">
+      <div class="section-head">
+        <div>
+          <h2>二、完整迭代演进录（Engineering Lab Journal：V0 → V1 → V2 → V3）</h2>
+          <p>每一版均在同一套真实 10% 双通道目标分布上执行 12 局确定性测试，完整记录「架构假设 → 实测指标 → 死因归因 → 下一步改进」。</p>
+        </div>
+      </div>
+      <div id="iteration-timeline" class="timeline"></div>
+    </section>
+
+    <!-- Section 3: Cross-Iteration Interactive Curves -->
+    <section id="adv-curves" class="section">
+      <div class="section-head">
+        <div>
+          <h2>三、跨版本训练曲线与核心能力演进（Evaluation &amp; Diagnostics）</h2>
+          <p>所有版本的定期评估均在完全相同的 <strong>10% 双通道目标测试分布</strong> 下测得，直接量化每次架构与课程迭代的真实收益。</p>
+        </div>
+      </div>
+
+      <div class="card controls-bar">
+        <div class="algo-toggles" id="adv-toggles"></div>
+        <div class="chart-controls-right">
+          <div class="control-item">
+            <span>平滑 (EMA): <strong id="adv-smooth-label">0.25</strong></span>
+            <input type="range" id="adv-smooth-slider" min="0" max="0.8" step="0.05" value="0.25" />
+          </div>
+        </div>
+      </div>
+
+      <div class="charts-primary">
+        <div class="card chart-card">
+          <div class="card-title">定期确定性评估过管数（Eval Mean Pipes · 虚线 = 200 柱子目标）</div>
+          <div class="chart-box" id="adv-chart-pipes"></div>
+        </div>
+        <div class="card chart-card">
+          <div class="card-title">定期评估综合总分（Pipes + Bananas）</div>
+          <div class="chart-box" id="adv-chart-total"></div>
+        </div>
+      </div>
+
+      <div class="charts-secondary">
+        <div class="card chart-card">
+          <div class="card-title">炸弹回避率演化（Bomb Avoidance Rate %）</div>
+          <div class="chart-box" id="adv-chart-bomb"></div>
+        </div>
+        <div class="card chart-card">
+          <div class="card-title">香蕉收集率演化（Banana Collection Rate %）</div>
+          <div class="chart-box" id="adv-chart-banana"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Gameplay MP4 Theater -->
+    <section id="adv-videos" class="section">
+      <div class="section-head">
+        <div>
+          <h2>四、进阶环境 200 管道实机 MP4 进化影院</h2>
+          <p>顶部 HUD 实时显示当前速度倍率（绿 1.0× / 红 1.4× / 蓝 0.7×）、已过柱子数、收集香蕉数与综合总分；视频点击即播。</p>
+        </div>
+        <div class="tab-group" id="adv-video-tabs">
+          <button class="tab-btn active" data-mode="grid">各迭代版本总览</button>
+          <button class="tab-btn" data-mode="compare">双屏进化对比 (V0 vs V3 / On vs Off)</button>
+        </div>
+      </div>
+
+      <div id="adv-video-grid" class="video-grid"></div>
+
+      <div id="adv-video-compare" class="card hidden">
+        <div class="compare-toolbar">
+          <div class="compare-select">
+            <label>左屏版本：</label>
+            <select id="adv-cmp-left-sel"></select>
+          </div>
+          <div class="compare-controls">
+            <button class="btn" id="adv-sync-play">▶ 同步播放 / 暂停</button>
+            <button class="btn btn-secondary" id="adv-sync-restart">↺ 同步重播</button>
+            <div class="speed-group" id="adv-sync-speed">
+              <button class="speed-btn" data-rate="0.5">0.5x</button>
+              <button class="speed-btn active" data-rate="1">1x</button>
+              <button class="speed-btn" data-rate="2">2x</button>
+            </div>
+          </div>
+          <div class="compare-select">
+            <label>右屏版本：</label>
+            <select id="adv-cmp-right-sel"></select>
+          </div>
+        </div>
+        <div class="compare-stage">
+          <div class="compare-pane">
+            <div class="compare-pane-head" id="adv-cmp-left-meta"></div>
+            <video id="adv-cmp-left-vid" controls muted playsinline></video>
+          </div>
+          <div class="compare-pane">
+            <div class="compare-pane-head" id="adv-cmp-right-meta"></div>
+            <video id="adv-cmp-right-vid" controls muted playsinline></video>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Final Summary Table -->
+    <section id="adv-summary" class="section">
+      <div class="section-head">
+        <div>
+          <h2>五、全迭代版本与终极 On-Policy / Off-Policy 横向总表</h2>
+          <p>汇总 12 局统一测试（10% 双通道、50% 绿 / 25% 红 / 25% 蓝）的完整量化对比。</p>
+        </div>
+      </div>
+
+      <div class="card table-wrap">
+        <table class="data-table" id="adv-summary-table">
+          <thead>
+            <tr>
+              <th>迭代版本</th>
+              <th>策略范式</th>
+              <th>视觉输入 &amp; 骨干</th>
+              <th>平均过管 (Mean ± Std)</th>
+              <th>最高过管</th>
+              <th>200 管通关率</th>
+              <th>平均香蕉 / 收集率</th>
+              <th>炸弹回避率</th>
+              <th>综合均分</th>
+              <th>训练步数 / 耗时</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <span>Flappy Bird Pro · Iterative Deep RL Lab Journal · Generated at <strong id="adv-generated-at">—</strong></span>
+      <span><a href="index.html" style="color:#38bdf8;text-decoration:none;">← 返回 Part 1 基础 5 算法对比页</a></span>
+    </div>
+  </footer>
+
+  <div class="tooltip hidden" id="chart-tooltip"></div>
+
+  <script src="data/advanced_data.js?v=1"></script>
+  <script src="advanced.js?v=1"></script>
+</body>
+</html>

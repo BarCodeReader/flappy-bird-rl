@@ -59,9 +59,20 @@ python -m ppo.eval --episodes 10 --target-pipes 200 --record
 python -m scripts.watch --algo ppo --render
 ```
 
-### 5. 生成并打开对比展示网页
+### 5. 启动本地 Range 网页服务（含 Part 1 基础对比 & Part 2 进阶演进录）
 
 ```bash
 python -m scripts.build_report
-open web/index.html
+python -m advanced.build_advanced_report
+python -m scripts.serve_web
+# Part 1 基础 5 算法对比：http://127.0.0.1:8765/
+# Part 2 进阶 200 管演进录：http://127.0.0.1:8765/advanced.html
 ```
+
+## Part 2 · 进阶挑战（`advanced/`）
+
+在经典版之上新增：
+- **红/蓝/绿彩色变速柱子**：50% 绿 (1.0×) · 25% 红 (加速 1.4×) · 25% 蓝 (减速 0.7×)
+- **10% 三段式双通道柱子**：上/下双通道，随机生成 **即死炸弹（最多占 1 通道）** 与 **+1 分香蕉（占 1~2 通道）**
+- **完整 5 版演进实验**：`v0_baseline/` → `v1_vision/` → `v2_curriculum/` → `v3_ppo/`（On-Policy 终版，均分 81.3 管 / 最高 216 管 / 100% 炸弹回避 / 97.6% 香蕉收集 / 200 管通关 MP4）+ `v3_dqn/`（Off-Policy IMPALA-D3QN 对照组）
+
