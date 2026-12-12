@@ -208,7 +208,9 @@
           </div>
           ${
             src
-              ? `<video id="grid-video-${idx}" src="${src}" controls muted loop playsinline preload="metadata"></video>`
+              ? `<video id="grid-video-${idx}" src="${src}" ${
+                  item.web_poster ? `poster="${item.web_poster}"` : ""
+                } controls muted loop playsinline preload="none"></video>`
               : `<div style="padding:40px;text-align:center;color:#94a3b8;">暂无录制视频</div>`
           }
           <div class="video-card-foot">
@@ -241,7 +243,8 @@
       });
     });
 
-    // Mode tabs
+    // Mode tabs (lazy-load compare videos only when Compare tab is opened)
+    let compareLoaded = false;
     const tabs = document.querySelectorAll("#video-mode-tabs .tab-btn");
     const compareView = document.getElementById("video-compare-view");
     tabs.forEach((tab) => {
@@ -251,6 +254,11 @@
         const isCompare = tab.dataset.mode === "compare";
         grid.classList.toggle("hidden", isCompare);
         compareView.classList.toggle("hidden", !isCompare);
+        if (isCompare && !compareLoaded) {
+          compareLoaded = true;
+          updateComparePane(leftSel, leftVid, "compare-left-meta");
+          updateComparePane(rightSel, rightVid, "compare-right-meta");
+        }
       });
     });
 
@@ -275,6 +283,8 @@
     const updateComparePane = (sel, vidEl, metaId) => {
       const item = playable.find((i) => i.algo === sel.value);
       if (!item) return;
+      if (item.web_poster) vidEl.poster = item.web_poster;
+      vidEl.preload = "metadata";
       vidEl.src = item.web_video;
       document.getElementById(metaId).innerHTML = `
         <span><span class="algo-dot" style="background:${item.color}"></span><strong>${item.display_name}</strong> ${badgeCategory(item.category)}</span>
@@ -283,8 +293,6 @@
 
     leftSel.addEventListener("change", () => updateComparePane(leftSel, leftVid, "compare-left-meta"));
     rightSel.addEventListener("change", () => updateComparePane(rightSel, rightVid, "compare-right-meta"));
-    updateComparePane(leftSel, leftVid, "compare-left-meta");
-    updateComparePane(rightSel, rightVid, "compare-right-meta");
 
     document.getElementById("sync-play-btn").addEventListener("click", () => {
       if (leftVid.paused || rightVid.paused) {

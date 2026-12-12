@@ -226,6 +226,7 @@ def record_gameplay_mp4(
         pixelformat="yuv420p",
         macro_block_size=16,
         quality=8,
+        output_params=["-movflags", "+faststart"],
     )
     written = 0
     try:

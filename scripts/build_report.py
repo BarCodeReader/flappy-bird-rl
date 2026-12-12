@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+
+import imageio_ffmpeg
 
 from common.recorder import evaluate_policy, export_vision_pipeline_samples, record_gameplay_mp4
 from common.utils import RESULTS_DIR, VIDEOS_DIR, WEB_DIR, ensure_dir, get_hardware_info
@@ -126,6 +129,23 @@ def _ensure_random_baseline() -> dict[str, Any]:
     return data
 
 
+def _extract_poster(mp4_path: Path, poster_path: Path) -> str | None:
+    """Extract a crisp lightweight JPEG poster frame so <video preload='none'> renders instantly."""
+    if not mp4_path.exists():
+        return None
+    ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+    # Grab a frame ~2s in (or first frame for very short videos) so bird + pipes + HUD are visible
+    for ts in ("00:00:02", "00:00:00.2"):
+        res = subprocess.run(
+            [ffmpeg, "-y", "-ss", ts, "-i", str(mp4_path), "-frames:v", "1", "-q:v", "4", str(poster_path)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        if res.returncode == 0 and poster_path.exists() and poster_path.stat().st_size > 1000:
+            return f"assets/{poster_path.name}"
+    return None
+
+
 def build_report() -> Path:
     web_data_dir = ensure_dir(WEB_DIR / "data")
     web_videos_dir = ensure_dir(WEB_DIR / "videos")
@@ -134,12 +154,14 @@ def build_report() -> Path:
     # Export / refresh vision pipeline illustrations
     vision_files = export_vision_pipeline_samples(web_assets_dir)
 
-    # Copy random baseline video
+    # Copy random baseline video + poster
     random_data = _ensure_random_baseline()
     rand_mp4 = VIDEOS_DIR / "random_baseline.mp4"
     if rand_mp4.exists():
-        shutil.copy2(rand_mp4, web_videos_dir / rand_mp4.name)
+        dst_rand = web_videos_dir / rand_mp4.name
+        shutil.copy2(rand_mp4, dst_rand)
         random_data["web_video"] = f"videos/{rand_mp4.name}"
+        random_data["web_poster"] = _extract_poster(dst_rand, web_assets_dir / "poster_random_baseline.jpg")
 
     algorithms: list[dict[str, Any]] = []
     hardware_info = get_hardware_info()
@@ -153,15 +175,18 @@ def build_report() -> Path:
         if summary.get("hardware"):
             hardware_info = summary["hardware"]
 
-        train_log = _read_jsonl(algo_dir / "train_log.jsonl", max_points=320)
-        eval_log = _read_jsonl(algo_dir / "eval_log.jsonl", max_points=200)
+        train_log = _read_jsonl(algo_dir / "train_log.jsonl", max_points=260)
+        eval_log = _read_jsonl(algo_dir / "eval_log.jsonl", max_points=160)
 
-        # Copy MP4 into web/videos/ so web/ is cleanly self-contained
+        # Copy MP4 into web/videos/ + extract poster thumbnail
         web_video = None
+        web_poster = None
         src_video = VIDEOS_DIR / f"{algo}.mp4"
         if src_video.exists():
-            shutil.copy2(src_video, web_videos_dir / src_video.name)
+            dst_video = web_videos_dir / src_video.name
+            shutil.copy2(src_video, dst_video)
             web_video = f"videos/{src_video.name}"
+            web_poster = _extract_poster(dst_video, web_assets_dir / f"poster_{algo}.jpg")
 
         algorithms.append(
             {
@@ -171,6 +196,7 @@ def build_report() -> Path:
                 "train_log": train_log,
                 "eval_log": eval_log,
                 "web_video": web_video,
+                "web_poster": web_poster,
             }
         )
 
@@ -186,12 +212,12 @@ def build_report() -> Path:
         "algorithms": algorithms,
     }
 
-    # Save both JSON and JS global assignment so file:// opens work with zero CORS issues
+    # Minify JS bundle so page boot is instant (<100 KB), keep pretty JSON for inspection
     json_path = web_data_dir / "report_data.json"
     js_path = web_data_dir / "report_data.js"
-    json_str = json.dumps(payload, ensure_ascii=False, indent=2)
-    json_path.write_text(json_str, encoding="utf-8")
-    js_path.write_text(f"window.FLAPPY_BENCHMARK_DATA = {json_str};\n", encoding="utf-8")
+    json_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    compact_js = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+    js_path.write_text(f"window.FLAPPY_BENCHMARK_DATA={compact_js};\n", encoding="utf-8")
 
     print(f"[build_report] Wrote {js_path} ({len(algorithms)} algorithms).")
     return WEB_DIR / "index.html"
