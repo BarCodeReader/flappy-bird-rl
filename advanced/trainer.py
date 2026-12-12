@@ -534,7 +534,7 @@ def run_d3qn_iteration(
     }
     arch_info = {
         "input_shape": [12, frame_size, frame_size],
-        "backbone": "CoordConv(+2 XY) + 3-Stage IMPALA ResNet + LayerNorm -> 512-D",
+        "backbone": "CoordConv(+2 XY) + 4-Stage Compact IMPALA ResNet (6x6) + LayerNorm -> 512-D",
         "head": "Dueling Double-Q: V(512->256->1) + A(512->256->2)",
         "trainable_params": count_parameters(q_net),
     }

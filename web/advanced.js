@@ -453,7 +453,7 @@
       const it = playable.find((i) => i.version_id === sel.value);
       if (!it) return;
       if (it.web_poster) vidEl.poster = it.web_poster;
-      vidEl.preload = "metadata";
+      vidEl.preload = "none";
       vidEl.src = it.web_video;
       document.getElementById(metaId).innerHTML = `
         <span><span class="algo-dot" style="background:${it.color}"></span><strong>${it.title}</strong></span>
