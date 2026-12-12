@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.DS_Store
+.venv/
+*.egg-info/
+checkpoints/
+videos/
+results/
+web/data/
+web/videos/
+web/assets/
