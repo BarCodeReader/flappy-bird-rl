@@ -4,6 +4,6 @@ __pycache__/
 .DS_Store
 .venv/
 *.egg-info/
-checkpoints/
-videos/
-results/
+/checkpoints/
+/videos/
+/results/
