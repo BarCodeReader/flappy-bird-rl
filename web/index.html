@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Flappy Bird · CNN Deep RL Benchmark</title>
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body>
   <div class="app-shell">
@@ -31,6 +31,7 @@
           <a class="sidebar-link" href="#curves"><span class="nav-num">03</span>训练过程曲线</a>
           <a class="sidebar-link" href="#vision"><span class="nav-num">04</span>CNN 视觉与算法对比</a>
           <a class="sidebar-link" href="#configs"><span class="nav-num">05</span>超参数与复现</a>
+          <a class="sidebar-link" href="#comments"><span class="nav-num">06</span>讨论与留言</a>
         </nav>
       </div>
 
@@ -124,6 +125,7 @@
                 <button class="btn" id="sync-play-btn">▶ 同步播放 / 暂停</button>
                 <button class="btn btn-secondary" id="sync-restart-btn">↺ 同步重播</button>
                 <div class="speed-group" id="sync-speed-group">
+                  <button class="speed-btn" data-rate="0.25">0.25x</button>
                   <button class="speed-btn" data-rate="0.5">0.5x</button>
                   <button class="speed-btn active" data-rate="1">1x</button>
                   <button class="speed-btn" data-rate="2">2x</button>
@@ -270,15 +272,40 @@
           <div class="card">
             <div class="tab-group" id="config-tabs"></div>
             <div id="config-content" class="config-grid"></div>
-            <div class="cli-box" id="cli-commands"></div>
+            <div class="cli-wrap">
+              <div class="cli-toolbar">
+                <span id="cli-toolbar-label">复现命令（Bash）</span>
+                <div class="code-viewer-actions">
+                  <button type="button" class="code-action-btn" id="cli-copy-btn">📋 一键复制命令</button>
+                  <a class="code-action-btn" id="cli-source-link" href="https://github.com/BarCodeReader/flappy-bird-rl" target="_blank" rel="noopener">GitHub 源码 ↗</a>
+                  <a class="code-action-btn" id="cli-theory-link" href="algorithms.html">📚 原理与数学 ↗</a>
+                </div>
+              </div>
+              <div class="cli-box" id="cli-commands"></div>
+            </div>
           </div>
+        </section>
+
+        <!-- Section 6: Discussions & Comments (Giscus) -->
+        <section id="comments" class="section">
+          <div class="section-head">
+            <div>
+              <h2>六、讨论与留言（GitHub Discussions · Giscus）</h2>
+              <p>欢迎交流 Part 1 五大 CNN 强化学习算法的训练曲线、超参数调优经验或本地复现问题。</p>
+            </div>
+          </div>
+          <div id="giscus-comments"></div>
         </section>
       </main>
 
       <footer class="footer">
         <div class="container">
           <span>Flappy Bird CNN Deep RL Benchmark · Generated at <strong id="generated-at">—</strong></span>
-          <span><a href="advanced.html" style="color:#38bdf8;text-decoration:none;">前往 Part 2 进阶 200 管演进录 →</a></span>
+          <div class="footer-nav-links">
+            <a href="advanced.html">Part 2 进阶 200 管演进录 →</a>
+            <a href="algorithms.html">Part 3 算法数学与架构 →</a>
+            <a href="https://github.com/BarCodeReader/flappy-bird-rl" target="_blank" rel="noopener">GitHub 源码 ↗</a>
+          </div>
         </div>
       </footer>
     </div>
@@ -286,7 +313,8 @@
 
   <div class="tooltip hidden" id="chart-tooltip"></div>
 
+  <script src="shared.js?v=6"></script>
   <script src="data/report_data.js?v=4"></script>
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

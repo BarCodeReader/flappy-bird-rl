@@ -13,6 +13,8 @@
     xAxis: "step", // "step" | "wall_time"
     smoothing: 0.35,
     activeConfigAlgo: DATA.algorithms[0]?.algo || null,
+    sortKey: "mean_score",
+    sortDir: "desc",
   };
 
   const fmtSteps = (n) => {
@@ -117,10 +119,25 @@
   }
 
   // ---------------- Leaderboard ----------------
+  function getSortedAlgos() {
+    const list = [...DATA.algorithms];
+    const mul = state.sortDir === "asc" ? 1 : -1;
+    const valOf = (a, key) => {
+      switch (key) {
+        case "mean_score": return a.final_eval?.mean_score ?? -1;
+        case "max_score": return a.final_eval?.max_score ?? -1;
+        case "video_pipes": return a.video?.pipes_recorded ?? -1;
+        case "train_time": return a.train_time_sec ?? Number.MAX_SAFE_INTEGER;
+        case "ms50": return a.milestones?.["50"]?.step ?? Number.MAX_SAFE_INTEGER;
+        default: return a.final_eval?.mean_score ?? -1;
+      }
+    };
+    list.sort((a, b) => (valOf(a, state.sortKey) - valOf(b, state.sortKey)) * mul);
+    return list;
+  }
+
   function renderLeaderboard() {
-    const rows = [...DATA.algorithms].sort(
-      (a, b) => (b.final_eval?.mean_score || 0) - (a.final_eval?.mean_score || 0)
-    );
+    const rows = getSortedAlgos();
     const tbody = document.querySelector("#leaderboard-table tbody");
 
     const makeRow = (item, rankText) => {
@@ -130,11 +147,15 @@
       const ms50 = item.milestones?.["50"]?.step;
       const ms200 = item.milestones?.["200"]?.step;
       const color = item.color || "#94a3b8";
+      const theoryLink =
+        item.category === "Baseline"
+          ? ""
+          : `<a class="inline-jump-link" href="algorithms.html#${item.algo}-card">原理 & 源码 ↗</a>`;
 
       return `
         <tr>
           <td><strong>${rankText}</strong></td>
-          <td><span class="algo-dot" style="background:${color}"></span><strong>${item.display_name}</strong></td>
+          <td><span class="algo-dot" style="background:${color}"></span><strong>${item.display_name}</strong>${theoryLink}</td>
           <td>${badgeCategory(item.category)}</td>
           <td><strong>${(ev.mean_score ?? 0).toFixed(1)}</strong> <span style="color:#94a3b8">± ${(ev.std_score ?? 0).toFixed(1)}</span></td>
           <td><strong>${ev.max_score ?? 0}</strong></td>
@@ -184,6 +205,29 @@
       .join("");
   }
 
+  function initLeaderboardSorting() {
+    if (!window.FLAPPY_SHARED) return;
+    window.FLAPPY_SHARED.enhanceSortableTable(
+      document.getElementById("leaderboard-table"),
+      [
+        { sortable: false },
+        { sortable: false },
+        { sortable: false },
+        { sortable: true, key: "mean_score", defaultDir: "desc" },
+        { sortable: true, key: "max_score", defaultDir: "desc" },
+        { sortable: false },
+        { sortable: true, key: "video_pipes", defaultDir: "desc" },
+        { sortable: true, key: "train_time", defaultDir: "asc" },
+        { sortable: true, key: "ms50", defaultDir: "asc" },
+      ],
+      (key, dir) => {
+        state.sortKey = key;
+        state.sortDir = dir;
+        renderLeaderboard();
+      }
+    );
+  }
+
   // ---------------- Video Theater ----------------
   function renderVideos() {
     const grid = document.getElementById("video-grid-view");
@@ -221,6 +265,7 @@
             <div class="video-stats-row">
               <span>播放器倍速：</span>
               <div class="speed-group" data-video="grid-video-${idx}">
+                <button class="speed-btn" data-rate="0.25">0.25x</button>
                 <button class="speed-btn" data-rate="0.5">0.5x</button>
                 <button class="speed-btn active" data-rate="1">1x</button>
                 <button class="speed-btn" data-rate="2">2x</button>
@@ -654,6 +699,11 @@
     const tabsEl = document.getElementById("config-tabs");
     const contentEl = document.getElementById("config-content");
     const cliEl = document.getElementById("cli-commands");
+    const copyBtn = document.getElementById("cli-copy-btn");
+    const srcLink = document.getElementById("cli-source-link");
+    const theoryLink = document.getElementById("cli-theory-link");
+    const cliLabel = document.getElementById("cli-toolbar-label");
+    let currentCliText = "";
 
     const drawTab = (algoKey) => {
       state.activeConfigAlgo = algoKey;
@@ -675,7 +725,7 @@
         )
         .join("");
 
-      cliEl.textContent = [
+      currentCliText = [
         "# 1. 激活 Conda 环境",
         "conda activate flappy-rl",
         "",
@@ -688,7 +738,23 @@
         `# 4. 弹出原生 Pygame 窗口实时观战`,
         `python -m scripts.watch --algo ${item.algo} --render`,
       ].join("\n");
+
+      cliEl.textContent = currentCliText;
+      if (cliLabel) cliLabel.textContent = `${item.display_name} · 一键复现命令（Bash）`;
+      if (srcLink && window.FLAPPY_SHARED) {
+        srcLink.href = window.FLAPPY_SHARED.githubBlobUrl(`${item.algo}/agent.py`);
+        srcLink.textContent = `${item.algo}/agent.py 源码 ↗`;
+      }
+      if (theoryLink) {
+        theoryLink.href = `algorithms.html#${item.algo}-card`;
+      }
     };
+
+    if (copyBtn) {
+      copyBtn.addEventListener("click", () => {
+        if (window.FLAPPY_SHARED) window.FLAPPY_SHARED.copyText(currentCliText, copyBtn);
+      });
+    }
 
     tabsEl.innerHTML = DATA.algorithms
       .map(
@@ -729,12 +795,16 @@
   // Boot
   renderHero();
   renderLeaderboard();
+  initLeaderboardSorting();
   renderVideos();
   initChartControls();
   renderAllCharts();
   renderVisionAndTaxonomy();
   renderConfigs();
   initScrollSpy();
+  if (window.FLAPPY_SHARED) {
+    window.FLAPPY_SHARED.mountGiscusComments("giscus-comments", "Part 1 · Flappy Bird CNN Deep RL Benchmark");
+  }
 
   window.addEventListener("resize", () => renderAllCharts());
 })();

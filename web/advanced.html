@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Flappy Bird Pro · 进阶挑战与架构演进录</title>
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body>
   <div class="app-shell">
@@ -31,6 +31,7 @@
           <a class="sidebar-link" href="#adv-curves"><span class="nav-num">03</span>跨版本演进曲线</a>
           <a class="sidebar-link" href="#journal"><span class="nav-num">04</span>V0→V3 完整演进录</a>
           <a class="sidebar-link" href="#mechanics"><span class="nav-num">05</span>进阶机制与视觉骨干</a>
+          <a class="sidebar-link" href="#comments"><span class="nav-num">06</span>讨论与留言</a>
         </nav>
       </div>
 
@@ -126,6 +127,7 @@
                 <button class="btn" id="adv-sync-play">▶ 同步播放 / 暂停</button>
                 <button class="btn btn-secondary" id="adv-sync-restart">↺ 同步重播</button>
                 <div class="speed-group" id="adv-sync-speed">
+                  <button class="speed-btn" data-rate="0.25">0.25x</button>
                   <button class="speed-btn" data-rate="0.5">0.5x</button>
                   <button class="speed-btn active" data-rate="1">1x</button>
                   <button class="speed-btn" data-rate="2">2x</button>
@@ -161,6 +163,13 @@
           <div class="card controls-bar">
             <div class="algo-toggles" id="adv-toggles"></div>
             <div class="chart-controls-right">
+              <div class="control-item">
+                <span>横轴：</span>
+                <div class="pill-switch" id="adv-xaxis-switch">
+                  <button class="active" data-x="step">Steps 步数</button>
+                  <button data-x="wall_time">Time 分钟</button>
+                </div>
+              </div>
               <div class="control-item">
                 <span>平滑 (EMA): <strong id="adv-smooth-label">0.25</strong></span>
                 <input type="range" id="adv-smooth-slider" min="0" max="0.8" step="0.05" value="0.25" />
@@ -259,12 +268,27 @@
             </div>
           </div>
         </section>
+
+        <!-- Section 6: Discussions & Comments (Giscus) -->
+        <section id="comments" class="section">
+          <div class="section-head">
+            <div>
+              <h2>六、讨论与留言（GitHub Discussions · Giscus）</h2>
+              <p>对红蓝变速课程设计、CoordConv-IMPALA 架构演进或 V3-PPO vs D3QN 对比有想法？欢迎留言交流。</p>
+            </div>
+          </div>
+          <div id="giscus-comments"></div>
+        </section>
       </main>
 
       <footer class="footer">
         <div class="container">
           <span>Flappy Bird Pro · Iterative Deep RL Lab Journal · Generated at <strong id="adv-generated-at">—</strong></span>
-          <span><a href="index.html" style="color:#38bdf8;text-decoration:none;">← 返回 Part 1 基础 5 算法对比页</a></span>
+          <div class="footer-nav-links">
+            <a href="index.html">← Part 1 基础 5 算法对比</a>
+            <a href="algorithms.html">Part 3 算法数学与架构 →</a>
+            <a href="https://github.com/BarCodeReader/flappy-bird-rl" target="_blank" rel="noopener">GitHub 源码 ↗</a>
+          </div>
         </div>
       </footer>
     </div>
@@ -272,7 +296,8 @@
 
   <div class="tooltip hidden" id="chart-tooltip"></div>
 
+  <script src="shared.js?v=6"></script>
   <script src="data/advanced_data.js?v=4"></script>
-  <script src="advanced.js?v=4"></script>
+  <script src="advanced.js?v=5"></script>
 </body>
 </html>

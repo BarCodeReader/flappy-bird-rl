@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Flappy Bird RL · 算法数学原理、架构与综合对比</title>
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=7" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
@@ -35,6 +35,7 @@
           <a class="sidebar-link" href="#vision-arch"><span class="nav-num">04</span>CNN 视觉骨干演进</a>
           <a class="sidebar-link" href="#grand-matrix"><span class="nav-num">05</span>全维度雷达与综合对比</a>
           <a class="sidebar-link" href="#selection-guide"><span class="nav-num">06</span>工程选型指南</a>
+          <a class="sidebar-link" href="#comments"><span class="nav-num">07</span>讨论与留言</a>
         </nav>
       </div>
 
@@ -207,7 +208,7 @@
           </div>
 
           <!-- DQN -->
-          <article class="card algo-deep-card" style="border-left: 4px solid #fb7185;">
+          <article id="dqn-card" class="card algo-deep-card" style="border-left: 4px solid #fb7185;">
             <div class="algo-deep-head">
               <div>
                 <div class="timeline-step-tag" style="color:#fb7185">OFF-POLICY · VALUE-BASED CLASSIC</div>
@@ -216,6 +217,7 @@
               <div class="timeline-badges">
                 <span class="badge badge-off">Off-Policy</span>
                 <span class="badge badge-pass">Part 1 冠军 · 216.7 管</span>
+                <a class="inline-jump-link" href="index.html#videos">▶ 200 管实机视频 ↗</a>
               </div>
             </div>
 
@@ -292,10 +294,15 @@
                 </div>
               </div>
             </div>
+
+            <details class="code-drawer">
+              <summary>💻 核心源码对照：Bellman TD Target + Huber Loss + Hard Target Sync（<code>dqn/agent.py</code>）</summary>
+              <div class="code-drawer-body" id="code-dqn"></div>
+            </details>
           </article>
 
           <!-- D3QN -->
-          <article class="card algo-deep-card" style="border-left: 4px solid #f59e0b;">
+          <article id="d3qn-card" class="card algo-deep-card" style="border-left: 4px solid #f59e0b;">
             <div class="algo-deep-head">
               <div>
                 <div class="timeline-step-tag" style="color:#f59e0b">OFF-POLICY · DOUBLE + DUELING ENHANCEMENT</div>
@@ -304,6 +311,7 @@
               <div class="timeline-badges">
                 <span class="badge badge-off">Off-Policy</span>
                 <span class="badge badge-pass">50k 步即破百管 · 极速起飞</span>
+                <a class="inline-jump-link" href="advanced.html#adv-summary">🚀 Part 2 对照实验 ↗</a>
               </div>
             </div>
 
@@ -378,6 +386,11 @@
                 </div>
               </div>
             </div>
+
+            <details class="code-drawer">
+              <summary>💻 核心源码对照：Dueling 双流聚合 + Double DQN 解耦更新 + Polyak 软同步（<code>d3qn/agent.py</code>）</summary>
+              <div class="code-drawer-body" id="code-d3qn"></div>
+            </details>
           </article>
         </section>
 
@@ -391,7 +404,7 @@
           </div>
 
           <!-- REINFORCE -->
-          <article class="card algo-deep-card" style="border-left: 4px solid #34d399;">
+          <article id="reinforce-card" class="card algo-deep-card" style="border-left: 4px solid #34d399;">
             <div class="algo-deep-head">
               <div>
                 <div class="timeline-step-tag" style="color:#34d399">ON-POLICY · PURE MONTE CARLO POLICY GRADIENT</div>
@@ -400,6 +413,7 @@
               <div class="timeline-badges">
                 <span class="badge badge-on">On-Policy</span>
                 <span class="badge badge-base">理论基石 · Part 1 均分 1.1 管</span>
+                <a class="inline-jump-link" href="index.html#curves">📈 看训练曲线 ↗</a>
               </div>
             </div>
 
@@ -440,7 +454,7 @@
           </article>
 
           <!-- A2C -->
-          <article class="card algo-deep-card" style="border-left: 4px solid #a78bfa;">
+          <article id="a2c-card" class="card algo-deep-card" style="border-left: 4px solid #a78bfa;">
             <div class="algo-deep-head">
               <div>
                 <div class="timeline-step-tag" style="color:#a78bfa">ON-POLICY · SYNCHRONOUS ACTOR-CRITIC + GAE</div>
@@ -449,6 +463,7 @@
               <div class="timeline-badges">
                 <span class="badge badge-on">On-Policy</span>
                 <span class="badge badge-pass">Part 1 训练峰值 250 管</span>
+                <a class="inline-jump-link" href="index.html#videos">▶ 133 管实机录屏 ↗</a>
               </div>
             </div>
 
@@ -488,10 +503,27 @@
                 </div>
               </div>
             </div>
+
+            <!-- Interactive Widget 3: GAE(lambda) Bias-Variance Explorer -->
+            <div class="widget-card">
+              <div class="widget-head">
+                <div>
+                  <strong style="color:#c4b5fd">🎛️ 交互实验 3：GAE(\(\lambda\)) 偏差-方差权衡器（A2C &amp; PPO 核心桥梁）</strong>
+                  <div style="font-size:12.5px;color:#94a3b8;margin-top:2px;">拖动 \(\lambda \in [0, 1]\)，观察未来多步 TD 残差 \(\delta_{t+l}\) 的衰减权重 \((\gamma\lambda)^l\) 如何把算法从低方差 TD(0) 平滑过渡到无偏 Monte Carlo（REINFORCE）。</div>
+                </div>
+                <div class="widget-controls">
+                  <label>GAE 参数 \(\lambda\): <strong id="gae-lambda-val" style="color:#c4b5fd">0.95</strong></label>
+                  <input type="range" id="gae-lambda-slider" min="0" max="1" step="0.05" value="0.95" />
+                  <span class="chip" id="gae-regime-chip">黄金平衡点（本项目默认）</span>
+                </div>
+              </div>
+              <div id="gae-bars" class="gamma-bars"></div>
+              <div class="gae-meters" id="gae-meters"></div>
+            </div>
           </article>
 
           <!-- PPO -->
-          <article class="card algo-deep-card" style="border-left: 4px solid #38bdf8;">
+          <article id="ppo-card" class="card algo-deep-card" style="border-left: 4px solid #38bdf8;">
             <div class="algo-deep-head">
               <div>
                 <div class="timeline-step-tag" style="color:#38bdf8">ON-POLICY · PROXIMAL POLICY OPTIMIZATION (FLAGSHIP)</div>
@@ -500,6 +532,7 @@
               <div class="timeline-badges">
                 <span class="badge badge-on">On-Policy</span>
                 <span class="badge badge-pass">Part 1: 206.7 管 · Part 2 总冠军: 81.3 管</span>
+                <a class="inline-jump-link" href="advanced.html#adv-videos">▶ Part 2 200 管通关视频 ↗</a>
               </div>
             </div>
 
@@ -600,6 +633,11 @@
               </div>
               <div id="ppo-clip-chart" style="height:210px;width:100%;"></div>
             </div>
+
+            <details class="code-drawer" open>
+              <summary>💻 策略派三代源码横评：REINFORCE 蒙特卡洛 vs A2C GAE 单步 vs PPO-Clip 多轮复用</summary>
+              <div class="code-drawer-body" id="code-onpolicy"></div>
+            </details>
           </article>
         </section>
 
@@ -669,6 +707,26 @@
                 <h4 style="color:#a78bfa">4. 区分 Terminated 与 Truncated</h4>
                 <p>触发分数上限截断不是死亡！在 Replay Buffer 与 GAE 中只对真实碰撞 <code>terminated</code> 置零未来价值，而对 <code>truncated</code> 正确自举 \(V(s_{\text{final}})\)，防止长局价值函数畸变。</p>
               </div>
+            </div>
+
+            <details class="code-drawer">
+              <summary>💻 3 代视觉骨干真实 PyTorch 实现对照（<code>common/cnn.py</code> &amp; <code>advanced/networks.py</code>）</summary>
+              <div class="code-drawer-body" id="code-vision"></div>
+            </details>
+
+            <div class="quiz-grid">
+              <details class="quiz-card">
+                <summary>🧠 思考自测 1：为什么 Atari 经典的 84×84 灰度堆叠在 Flappy Bird 上会卡死在 1.5 管？</summary>
+                <div class="quiz-answer">
+                  按 ITU-R BT.601 灰度公式 \(Y = 0.299R + 0.587G + 0.114B\)，蓝天 <code>(78,192,202)</code> 亮度为 <strong>159.0</strong>，绿管 <code>(115,191,46)</code> 亮度为 <strong>151.8</strong>，两者相差仅 7.2 灰阶，下采样到 84×84 后管壁几乎融进天空背景！改用 4 帧 RGB 保留了蓝色通道 <strong>156 级对比度</strong>，CNN 首层卷积核即可清晰勾勒柱子边缘。
+                </div>
+              </details>
+              <details class="quiz-card">
+                <summary>🧠 思考自测 2：为什么 Part 2 的 CoordConv (X,Y) 对双通道避弹如此关键？</summary>
+                <div class="quiz-answer">
+                  标准 2D 卷积具有<strong>平移不变性（Translation Equivariance）</strong>——卷积核能认出“这里有炸弹”，但很难精确感知“炸弹在画面上方 30% 还是下方 70%”。在输入拼接归一化 <code>[-1, 1]</code> 的 <code>(X, Y)</code> 坐标网格后，卷积核可直接把小鸟高度与上/下通道安全区对齐，配合 IMPALA 残差块一举实现 17.7× 均分飞跃。
+                </div>
+              </details>
             </div>
           </div>
         </section>
@@ -758,6 +816,21 @@
                 </div>
               </div>
             </div>
+
+            <div class="quiz-grid">
+              <details class="quiz-card">
+                <summary>🧠 思考自测 3：PPO 既然把同一批 Rollout 复用 4 个 Epoch，它还是严格 On-Policy 吗？</summary>
+                <div class="quiz-answer">
+                  第 1 个 Epoch 的首个 minibatch 是严格 On-Policy（\(r_t = 1\)）；后续 minibatch 属于<strong>近端（Proximal）轻微 Off-Policy</strong>，正因如此才必须引入重要性采样比率 \(r_t(\theta) = \pi_\theta / \pi_{\theta_{\text{old}}}\) 并用 \(\text{clip}(r_t, 1-\varepsilon, 1+\varepsilon)\) 限制策略偏离幅度，确保更新不跑出信任域，随后立刻丢弃旧样本重新采样。
+                </div>
+              </details>
+              <details class="quiz-card">
+                <summary>🧠 思考自测 4：如果环境每步交互耗时 0.5 秒（无法 10 路高速并行），该选 PPO 还是 D3QN？</summary>
+                <div class="quiz-answer">
+                  优先选 <strong>Off-Policy D3QN / DQN</strong>（或连续动作下的 SAC/TD3）。因为交互昂贵时“样本效率”是第一瓶颈：Part 1 实测中 D3QN 仅用 <strong>50k 步</strong>即破百管，而 PPO 需要 ~225k 步。只要环境分布相对平稳、动作空间离散，回放池能把每一帧昂贵交互压榨出几十倍梯度收益。
+                </div>
+              </details>
+            </div>
           </div>
         </section>
 
@@ -785,20 +858,33 @@
             </div>
           </div>
         </section>
+
+        <!-- Section 7: Discussions & Comments (Giscus) -->
+        <section id="comments" class="section">
+          <div class="section-head">
+            <div>
+              <h2>七、讨论与留言（GitHub Discussions · Giscus）</h2>
+              <p>对某个公式推导、超参数选择、或者 PyTorch 实现细节有疑问或新思路？欢迎在下方留言讨论。</p>
+            </div>
+          </div>
+          <div id="giscus-comments"></div>
+        </section>
       </main>
 
       <footer class="footer">
         <div class="container">
           <span>Flappy Bird Deep RL · Theory, Math &amp; Architecture Atlas</span>
-          <span>
-            <a href="index.html" style="color:#38bdf8;text-decoration:none;margin-right:16px;">← Part 1 基础对比</a>
-            <a href="advanced.html" style="color:#34d399;text-decoration:none;">Part 2 进阶演进录 →</a>
-          </span>
+          <div class="footer-nav-links">
+            <a href="index.html">← Part 1 基础对比</a>
+            <a href="advanced.html">← Part 2 进阶演进录</a>
+            <a href="https://github.com/BarCodeReader/flappy-bird-rl" target="_blank" rel="noopener">GitHub 源码 ↗</a>
+          </div>
         </div>
       </footer>
     </div>
   </div>
 
-  <script src="algorithms.js?v=1"></script>
+  <script src="shared.js?v=6"></script>
+  <script src="algorithms.js?v=2"></script>
 </body>
 </html>

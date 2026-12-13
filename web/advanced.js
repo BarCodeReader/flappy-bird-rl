@@ -11,7 +11,127 @@
   const iters = DATA.iterations || [];
   const state = {
     enabled: new Set(iters.map((it) => it.version_id)),
+    xAxis: "step",
     smoothing: 0.25,
+    sortKey: null,
+    sortDir: "desc",
+  };
+
+  const ITER_CODE_SNIPPETS = {
+    v0_baseline: {
+      label: "V0 基线：直接复用 Part 1 Nature-CNN Actor-Critic",
+      file: "advanced/networks.py",
+      startLine: 13,
+      endLine: 36,
+      mappings: [
+        { math: "Nature-CNN", note: "12×84×84 浅层 8×8/4 卷积" },
+        { math: "Shared 512-D", note: "Actor 与 Critic 共享特征层" },
+      ],
+      code: `class NatureCNNActorCritic(nn.Module):
+    """V0 Baseline: exact Part 1 Nature-DQN 3-layer CNN (12x84x84 -> 512-D)."""
+    def __init__(self, in_channels=12, feature_dim=512, num_actions=2, init_flap_bias=-1.2):
+        super().__init__()
+        self.backbone = FlappyCNNBackbone(in_channels=in_channels, feature_dim=feature_dim)
+        self.actor = orthogonal_init(nn.Linear(feature_dim, num_actions), gain=0.01)
+        self.critic = orthogonal_init(nn.Linear(feature_dim, 1), gain=1.0)
+        with torch.no_grad():
+            self.actor.bias[0] = -init_flap_bias
+            self.actor.bias[1] = init_flap_bias`,
+    },
+    v1_vision: {
+      label: "V1 视觉升级：CoordConv (+XY 空间通道) + 3 阶段 IMPALA + 双塔解耦",
+      file: "advanced/networks.py",
+      startLine: 90,
+      endLine: 117,
+      mappings: [
+        { math: "CoordConv", note: "L91–93 注入归一化 X/Y 坐标网格" },
+        { math: "IMPALA ResNet", note: "L95–101 3×3 残差块保留小目标边缘" },
+        { math: "LayerNorm", note: "L107 抗红/蓝/绿颜色分布偏移" },
+      ],
+      code: `# Precompute fixed normalized CoordConv (X, Y) meshgrid in [-1, 1]
+ys = torch.linspace(-1.0, 1.0, frame_size).view(1, 1, frame_size, 1).expand(1, 1, frame_size, frame_size)
+xs = torch.linspace(-1.0, 1.0, frame_size).view(1, 1, 1, frame_size).expand(1, 1, frame_size, frame_size)
+self.register_buffer("coord_grid", torch.cat([xs, ys], dim=1), persistent=False)
+
+self.stages = nn.Sequential(
+    _ImpalaStage(in_channels + 2, 32),  # 96 -> 48
+    _ImpalaStage(32, 64),               # 48 -> 24
+    _ImpalaStage(64, 64),               # 24 -> 12 (9216-D)
+    nn.ReLU(inplace=True),
+    nn.Flatten(),
+)
+self.fc = nn.Sequential(
+    orthogonal_init(nn.Linear(flat_dim, feature_dim)),
+    nn.LayerNorm(feature_dim),
+    nn.ReLU(inplace=True),
+)`,
+    },
+    v2_curriculum: {
+      label: "V2 课程学习：4 阶段紧凑 IMPALA + 3 阶段双通道退火 (45% → 25% → 10%)",
+      file: "advanced/v2_curriculum/run.py",
+      startLine: 23,
+      endLine: 37,
+      mappings: [
+        { math: "impala_compact", note: "4 阶段下采样，参数 5.38M → 2.02M" },
+        { math: "Curriculum", note: "L26–30 双通道 45% → 25% → 10%" },
+        { math: "Banana=+2.0", note: "L35 与过管同等激励主动择道" },
+      ],
+      code: `arch="impala_compact",
+frame_size=96,
+total_steps=650_000,
+curriculum=[
+    (220_000, 0.45, 0.70),  # 阶段1：4.5倍高密度双通道避弹/吃蕉特训
+    (420_000, 0.25, 0.65),  # 阶段2：平衡单双通道与红蓝变速切换
+    (650_000, 0.10, 0.65),  # 阶段3：回归真实 10% 目标分布精调
+],
+lr=2.5e-4, lr_end=2.5e-5,
+ent_coef=0.024, ent_coef_end=0.003,
+banana_bonus_reward=2.0,`,
+    },
+    v3_ppo: {
+      label: "V3-PPO 终版：热启动 V2 + 55% 红管高速特训 + 低熵紧缩 Clip=0.08",
+      file: "advanced/v3_ppo/run.py",
+      startLine: 25,
+      endLine: 41,
+      mappings: [
+        { math: "55% Red Turbo", note: "L29 针对性攻克 1.4× 高速态失误" },
+        { math: "Clip = 0.08", note: "L34 收紧信任域消除高速抖动" },
+        { math: "Warm-Start", note: "L41 热加载 V2 100% 避弹表征" },
+      ],
+      code: `arch="impala_compact",
+frame_size=96,
+total_steps=350_000,
+curriculum=[
+    (150_000, 0.12, 0.65, (0.25, 0.55, 0.20)),  # 红柱占比拉升至 55%
+    (350_000, 0.10, 0.65, (0.50, 0.25, 0.25)),  # 回归标准绿/红/蓝目标分布
+],
+lr=8.0e-5, lr_end=1.0e-5,
+clip_coef=0.08,
+ent_coef=0.005, ent_coef_end=0.0005,
+init_checkpoint=v2_best,`,
+    },
+    v3_dqn: {
+      label: "V3-D3QN 对照：同款 IMPALA 视觉骨干 + Double Dueling Q + 课程回放",
+      file: "advanced/v3_dqn/run.py",
+      startLine: 22,
+      endLine: 39,
+      mappings: [
+        { math: "Off-Policy", note: "uint8 Replay Buffer (45k) + τ=0.008" },
+        { math: "Curriculum", note: "L24–27 双通道 35% → 10% 两阶段" },
+      ],
+      code: `frame_size=96,
+total_steps=180_000,
+curriculum=[
+    (90_000, 0.35, 0.65),
+    (180_000, 0.10, 0.65),
+],
+num_envs=8,
+buffer_size=45_000,
+batch_size=96,
+train_freq=8,
+lr=2.0e-4, lr_end=3.0e-5,
+tau=0.008, eps_decay_steps=80_000, eps_end=0.04,`,
+    },
   };
 
   const fmtSteps = (n) => {
@@ -172,6 +292,8 @@
             <div class="timeline-badges">
               ${paradigmBadge(it.paradigm)}
               ${hit ? '<span class="badge badge-pass">✓ 达成 200+ 柱子</span>' : '<span class="badge badge-miss">未达 200 目标</span>'}
+              <a class="inline-jump-link" href="#adv-video-card-${it.version_id}" data-jump-video="${it.version_id}">▶ 看本版视频</a>
+              <a class="inline-jump-link" href="algorithms.html#${String(it.paradigm).includes("Off-Policy") ? "d3qn-card" : "ppo-card"}">📚 原理 & 源码 ↗</a>
             </div>
           </div>
 
@@ -209,9 +331,39 @@
               }
             </div>
           </div>
+          <details class="code-drawer">
+            <summary>💻 查看本轮核心代码改动快照（<code>${(ITER_CODE_SNIPPETS[it.version_id]?.file) || "advanced/"}</code>）</summary>
+            <div class="code-drawer-body" id="iter-code-${it.version_id}"></div>
+          </details>
         </article>`;
       })
       .join("");
+
+    // Render authentic code snippets inside each iteration drawer
+    if (window.FLAPPY_SHARED) {
+      iters.forEach((it) => {
+        const snip = ITER_CODE_SNIPPETS[it.version_id];
+        const mount = document.getElementById(`iter-code-${it.version_id}`);
+        if (snip && mount) window.FLAPPY_SHARED.renderCodeTabs(mount, [snip]);
+      });
+    }
+
+    // Wire "Jump to version video" links so they also switch video tab back to grid if needed
+    wrap.querySelectorAll("[data-jump-video]").forEach((link) => {
+      link.addEventListener("click", (e) => {
+        e.preventDefault();
+        const vidId = link.dataset.jumpVideo;
+        const gridBtn = document.querySelector('#adv-video-tabs .tab-btn[data-mode="grid"]');
+        if (gridBtn && !gridBtn.classList.contains("active")) gridBtn.click();
+        const card = document.getElementById(`adv-video-card-${vidId}`);
+        if (card) {
+          card.scrollIntoView({ behavior: "smooth", block: "center" });
+          card.classList.remove("hash-highlight");
+          void card.offsetWidth;
+          card.classList.add("hash-highlight");
+        }
+      });
+    });
   }
 
   // -------- SVG Chart Engine --------
@@ -253,6 +405,8 @@
     const sx = (x) => pad.left + ((x - xMin) / (xMax - xMin)) * plotW;
     const sy = (y) => pad.top + plotH - ((y - yMin) / (yMax - yMin)) * plotH;
 
+    const fmtX = (v) => (state.xAxis === "wall_time" ? `${(v / 60).toFixed(1)}m` : fmtSteps(v));
+
     let grid = "";
     for (let i = 0; i <= 5; i++) {
       const v = yMin + ((yMax - yMin) * i) / 5;
@@ -265,7 +419,7 @@
       const v = xMin + ((xMax - xMin) * i) / 5;
       const x = sx(v);
       grid += `<line x1="${x}" y1="${pad.top}" x2="${x}" y2="${height - pad.bottom}" stroke="#1e293b" stroke-dasharray="3,4"/>`;
-      grid += `<text x="${x}" y="${height - 14}" text-anchor="middle" fill="#94a3b8" font-size="11">${fmtSteps(v)}</text>`;
+      grid += `<text x="${x}" y="${height - 14}" text-anchor="middle" fill="#94a3b8" font-size="11">${fmtX(v)}</text>`;
     }
 
     let target = "";
@@ -316,7 +470,7 @@
         })
         .join("");
 
-      tooltip.innerHTML = `<div class="tooltip-head">Step: ${fmtSteps(xv)}</div>${rows}`;
+      tooltip.innerHTML = `<div class="tooltip-head">${state.xAxis === "wall_time" ? "Time" : "Step"}: ${fmtX(xv)}</div>${rows}`;
       tooltip.classList.remove("hidden");
       tooltip.style.left = Math.min(window.innerWidth - 230, evt.clientX + 14) + "px";
       tooltip.style.top = Math.max(12, evt.clientY - 24) + "px";
@@ -335,8 +489,9 @@
         const xs = [], ys = [];
         for (const r of log) {
           const v = extractor(r);
-          if (v != null && Number.isFinite(v)) {
-            xs.push(r.step);
+          const xv = state.xAxis === "wall_time" ? r.wall_time : r.step;
+          if (v != null && xv != null && Number.isFinite(v)) {
+            xs.push(xv);
             ys.push(v * scale);
           }
         }
@@ -375,6 +530,15 @@
       });
     });
 
+    document.querySelectorAll("#adv-xaxis-switch button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#adv-xaxis-switch button").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.xAxis = btn.dataset.x;
+        renderCharts();
+      });
+    });
+
     const slider = document.getElementById("adv-smooth-slider");
     const lbl = document.getElementById("adv-smooth-label");
     slider.addEventListener("input", () => {
@@ -392,7 +556,7 @@
         const v = it.video || {};
         const hit = (v.pipes_recorded || 0) >= 200;
         return `
-        <div class="video-card">
+        <div class="video-card" id="adv-video-card-${it.version_id}">
           <div class="video-card-head">
             <div><span class="algo-dot" style="background:${it.color}"></span><strong>${it.title}</strong></div>
             ${paradigmBadge(it.paradigm)}
@@ -412,6 +576,7 @@
             <div class="video-stats-row">
               <span>播放器倍速：</span>
               <div class="speed-group" data-video="adv-vid-${idx}">
+                <button class="speed-btn" data-rate="0.25">0.25x</button>
                 <button class="speed-btn" data-rate="0.5">0.5x</button>
                 <button class="speed-btn active" data-rate="1">1x</button>
                 <button class="speed-btn" data-rate="2">2x</button>
@@ -498,15 +663,40 @@
   }
 
   // -------- Summary Table & Horizontal Bars (Section 1) --------
+  function getSortedIters() {
+    const list = [...iters];
+    if (!state.sortKey) return list;
+    const mul = state.sortDir === "asc" ? 1 : -1;
+    const valOf = (it, key) => {
+      const ev = it.final_eval || {};
+      switch (key) {
+        case "mean_pipes": return ev.mean_pipes ?? 0;
+        case "max_pipes": return ev.max_pipes ?? 0;
+        case "banana_rate": return ev.banana_collect_rate ?? 0;
+        case "bomb_rate": return ev.bomb_avoid_rate ?? 0;
+        case "total_score": return ev.mean_total_score ?? 0;
+        case "train_time": return it.train_time_sec ?? 0;
+        default: return 0;
+      }
+    };
+    list.sort((a, b) => (valOf(a, state.sortKey) - valOf(b, state.sortKey)) * mul);
+    return list;
+  }
+
   function renderSummaryTable() {
     const tbody = document.querySelector("#adv-summary-table tbody");
-    tbody.innerHTML = iters
+    const rows = getSortedIters();
+    tbody.innerHTML = rows
       .map((it) => {
         const ev = it.final_eval || {};
         const hit = Boolean(ev.target_200_achieved || (it.video?.pipes_recorded || 0) >= 200);
+        const algoAnchor = String(it.paradigm).includes("Off-Policy") ? "d3qn-card" : "ppo-card";
         return `
         <tr>
-          <td><span class="algo-dot" style="background:${it.color}"></span><strong>${it.title}</strong></td>
+          <td>
+            <span class="algo-dot" style="background:${it.color}"></span><strong>${it.title}</strong>
+            <a class="inline-jump-link" href="algorithms.html#${algoAnchor}">原理 ↗</a>
+          </td>
           <td>${paradigmBadge(it.paradigm)}</td>
           <td><code>${(it.architecture?.input_shape || []).join("×")}</code><div style="font-size:11.5px;color:#94a3b8;margin-top:3px">${it.architecture?.backbone || ""}</div></td>
           <td><strong>${(ev.mean_pipes ?? 0).toFixed(1)}</strong> <span style="color:#94a3b8">± ${(ev.std_pipes ?? 0).toFixed(1)}</span></td>
@@ -524,7 +714,7 @@
     const barsEl = document.getElementById("adv-leaderboard-bars");
     if (barsEl) {
       const maxVal = Math.max(100, ...iters.map((it) => it.final_eval?.mean_total_score || 0));
-      barsEl.innerHTML = iters
+      barsEl.innerHTML = rows
         .map((it) => {
           const ev = it.final_eval || {};
           const score = ev.mean_total_score || 0;
@@ -540,6 +730,30 @@
         })
         .join("");
     }
+  }
+
+  function initSummarySorting() {
+    if (!window.FLAPPY_SHARED) return;
+    window.FLAPPY_SHARED.enhanceSortableTable(
+      document.getElementById("adv-summary-table"),
+      [
+        { sortable: false },
+        { sortable: false },
+        { sortable: false },
+        { sortable: true, key: "mean_pipes", defaultDir: "desc" },
+        { sortable: true, key: "max_pipes", defaultDir: "desc" },
+        { sortable: false },
+        { sortable: true, key: "banana_rate", defaultDir: "desc" },
+        { sortable: true, key: "bomb_rate", defaultDir: "desc" },
+        { sortable: true, key: "total_score", defaultDir: "desc" },
+        { sortable: true, key: "train_time", defaultDir: "asc" },
+      ],
+      (key, dir) => {
+        state.sortKey = key;
+        state.sortDir = dir;
+        renderSummaryTable();
+      }
+    );
   }
 
   function initScrollSpy() {
@@ -565,10 +779,14 @@
 
   renderHero();
   renderSummaryTable();
+  initSummarySorting();
   renderVideos();
   initControls();
   renderCharts();
   renderTimeline();
   initScrollSpy();
+  if (window.FLAPPY_SHARED) {
+    window.FLAPPY_SHARED.mountGiscusComments("giscus-comments", "Part 2 · Flappy Bird Pro 进阶架构演进录");
+  }
   window.addEventListener("resize", () => renderCharts());
 })();
