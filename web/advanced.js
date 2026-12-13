@@ -497,12 +497,13 @@
     });
   }
 
-  // -------- Summary Table --------
+  // -------- Summary Table & Horizontal Bars (Section 1) --------
   function renderSummaryTable() {
     const tbody = document.querySelector("#adv-summary-table tbody");
     tbody.innerHTML = iters
       .map((it) => {
         const ev = it.final_eval || {};
+        const hit = Boolean(ev.target_200_achieved || (it.video?.pipes_recorded || 0) >= 200);
         return `
         <tr>
           <td><span class="algo-dot" style="background:${it.color}"></span><strong>${it.title}</strong></td>
@@ -510,7 +511,7 @@
           <td><code>${(it.architecture?.input_shape || []).join("×")}</code><div style="font-size:11.5px;color:#94a3b8;margin-top:3px">${it.architecture?.backbone || ""}</div></td>
           <td><strong>${(ev.mean_pipes ?? 0).toFixed(1)}</strong> <span style="color:#94a3b8">± ${(ev.std_pipes ?? 0).toFixed(1)}</span></td>
           <td><strong>${ev.max_pipes ?? 0}</strong></td>
-          <td>${((ev.target_200_rate ?? 0) * 100).toFixed(0)}%</td>
+          <td>${hit ? '<span class="badge badge-pass">✓ 达成 200+</span>' : '<span class="badge badge-miss">未达 200</span>'}</td>
           <td>+${(ev.mean_bananas ?? 0).toFixed(1)} <span style="color:#facc15">(${((ev.banana_collect_rate ?? 0) * 100).toFixed(0)}%)</span></td>
           <td><strong style="color:#38bdf8">${((ev.bomb_avoid_rate ?? 0) * 100).toFixed(1)}%</strong></td>
           <td><strong>${(ev.mean_total_score ?? 0).toFixed(1)}</strong></td>
@@ -518,13 +519,56 @@
         </tr>`;
       })
       .join("");
+
+    // Horizontal progress bars matching Part 1 visual rhythm
+    const barsEl = document.getElementById("adv-leaderboard-bars");
+    if (barsEl) {
+      const maxVal = Math.max(100, ...iters.map((it) => it.final_eval?.mean_total_score || 0));
+      barsEl.innerHTML = iters
+        .map((it) => {
+          const ev = it.final_eval || {};
+          const score = ev.mean_total_score || 0;
+          const pct = Math.max(2, (score / maxVal) * 100);
+          return `
+            <div class="bar-row" style="grid-template-columns: 210px 1fr 145px;">
+              <div class="bar-label"><span class="algo-dot" style="background:${it.color}"></span>${it.version_id.toUpperCase()} (${it.paradigm.split(" ")[0]})</div>
+              <div class="bar-track">
+                <div class="bar-fill" style="width:${pct}%;background:linear-gradient(90deg, ${it.color}cc, ${it.color});"></div>
+              </div>
+              <div class="bar-num">${score.toFixed(1)} 分 (最高 ${ev.max_pipes ?? 0} 管)</div>
+            </div>`;
+        })
+        .join("");
+    }
+  }
+
+  function initScrollSpy() {
+    const links = Array.from(document.querySelectorAll("#sidebar-toc .sidebar-link"));
+    if (!links.length) return;
+    const sections = links
+      .map((a) => document.querySelector(a.getAttribute("href")))
+      .filter(Boolean);
+
+    const onScroll = () => {
+      let currentId = sections[0]?.id;
+      const offset = window.scrollY + 140;
+      for (const sec of sections) {
+        if (sec.offsetTop <= offset) currentId = sec.id;
+      }
+      links.forEach((a) => {
+        a.classList.toggle("active", a.getAttribute("href") === `#${currentId}`);
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
   }
 
   renderHero();
-  renderTimeline();
+  renderSummaryTable();
+  renderVideos();
   initControls();
   renderCharts();
-  renderVideos();
-  renderSummaryTable();
+  renderTimeline();
+  initScrollSpy();
   window.addEventListener("resize", () => renderCharts());
 })();

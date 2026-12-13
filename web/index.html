@@ -4,265 +4,288 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Flappy Bird · CNN Deep RL Benchmark</title>
-  <link rel="stylesheet" href="styles.css?v=3" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body>
-  <header class="hero">
-    <div class="container">
-      <div class="top-page-switch">
-        <a class="page-tab active" href="index.html">Part 1 · 基础 5 算法对比</a>
-        <a class="page-tab" href="advanced.html">Part 2 · 进阶 200 管演进录 (红蓝变速 / 三段双通道 / 炸弹香蕉)</a>
-      </div>
-      <div class="hero-top" style="margin-top: 16px;">
-        <div>
-          <div class="eyebrow">END-TO-END PIXEL REINFORCEMENT LEARNING</div>
-          <h1>Flappy Bird · CNN Deep RL Benchmark</h1>
-          <p class="subtitle">
-            5 大经典深度强化学习算法（Off-Policy &amp; On-Policy）统一基于 <code>12×84×84</code> 原始 RGB 4 帧堆叠与
-            <code>512</code> 维 CNN 视觉特征编码器端到端训练，全面对比收敛过程、样本效率与 <strong>200 管道</strong>实机通关表现。
-          </p>
-        </div>
-        <div class="hero-meta" id="hardware-badges"></div>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="主导航">
+      <div class="sidebar-brand">
+        <div class="sidebar-brand-eyebrow">DEEP RL BENCHMARK</div>
+        <div class="sidebar-brand-title">Flappy Bird · CNN RL</div>
       </div>
 
-      <nav class="section-nav">
-        <a href="#leaderboard">成绩总览</a>
-        <a href="#videos">200 管道实机 MP4</a>
-        <a href="#curves">训练过程曲线</a>
-        <a href="#vision">CNN 视觉与算法对比</a>
-        <a href="#configs">超参数与复现</a>
-      </nav>
-
-      <div class="kpi-grid" id="kpi-grid"></div>
-    </div>
-  </header>
-
-  <main class="container">
-    <!-- Section 1: Final Results Leaderboard -->
-    <section id="leaderboard" class="section">
-      <div class="section-head">
-        <div>
-          <h2>一、最终评估成绩排行榜（Final Benchmark Leaderboard）</h2>
-          <p>每个算法加载训练最优权重进行 10 局确定性测试（Greedy Policy），以真实通过管道数（Pipes）为核心指标。</p>
-        </div>
-        <div class="legend-pills">
-          <span class="badge badge-off">Off-Policy 异策略</span>
-          <span class="badge badge-on">On-Policy 同策略</span>
-          <span class="badge badge-pass">达成 200+ 管道目标</span>
+      <div>
+        <div class="sidebar-group-title">实验篇章</div>
+        <div class="sidebar-links">
+          <a class="sidebar-link active" href="index.html">📊 Part 1 · 基础 5 算法对比</a>
+          <a class="sidebar-link" href="advanced.html">🚀 Part 2 · 进阶 200 管演进</a>
         </div>
       </div>
 
-      <div class="card table-wrap">
-        <table class="data-table" id="leaderboard-table">
-          <thead>
-            <tr>
-              <th>排名</th>
-              <th>算法</th>
-              <th>策略范式</th>
-              <th>评估均分 (Mean ± Std)</th>
-              <th>最高过管</th>
-              <th>200 管道达成</th>
-              <th>录屏成绩</th>
-              <th>训练步数 / 耗时</th>
-              <th>首达 50 / 200 管步数</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
+      <div>
+        <div class="sidebar-group-title">本页目录</div>
+        <nav class="sidebar-links" id="sidebar-toc">
+          <a class="sidebar-link active" href="#leaderboard"><span class="nav-num">01</span>成绩排行榜</a>
+          <a class="sidebar-link" href="#videos"><span class="nav-num">02</span>200 管道 MP4 展播</a>
+          <a class="sidebar-link" href="#curves"><span class="nav-num">03</span>训练过程曲线</a>
+          <a class="sidebar-link" href="#vision"><span class="nav-num">04</span>CNN 视觉与算法对比</a>
+          <a class="sidebar-link" href="#configs"><span class="nav-num">05</span>超参数与复现</a>
+        </nav>
       </div>
 
-      <div class="card" style="margin-top: 18px;">
-        <div class="card-title">最终评估平均过管数横向对比（虚线 = 200 管道目标）</div>
-        <div id="leaderboard-bars" class="bar-list"></div>
+      <div class="sidebar-footer">
+        <div>Env: <code>flappy-rl</code></div>
+        <div>12×84×84 RGB → 512-D CNN</div>
       </div>
-    </section>
+    </aside>
 
-    <!-- Section 2: Gameplay MP4 Theater -->
-    <section id="videos" class="section">
-      <div class="section-head">
-        <div>
-          <h2>二、实机游戏界面录制展播（Fixed 200-Pipe MP4 Theater）</h2>
-          <p>采用原生 Pygame 高清画面渲染 + H.264 MP4 编码（200 管长局自动 4x 加速为 60 FPS 流畅展示，顶部附实时得分 HUD）。</p>
-        </div>
-        <div class="tab-group" id="video-mode-tabs">
-          <button class="tab-btn active" data-mode="grid">全部算法总览</button>
-          <button class="tab-btn" data-mode="compare">双屏同屏对比</button>
-        </div>
-      </div>
-
-      <div id="video-grid-view" class="video-grid"></div>
-
-      <div id="video-compare-view" class="card hidden">
-        <div class="compare-toolbar">
-          <div class="compare-select">
-            <label>左屏算法：</label>
-            <select id="compare-left-select"></select>
+    <div class="main-shell">
+      <header class="hero">
+        <div class="container">
+          <div class="hero-top">
+            <div>
+              <div class="eyebrow">PART 1 · END-TO-END PIXEL REINFORCEMENT LEARNING</div>
+              <h1>Flappy Bird · CNN Deep RL Benchmark</h1>
+              <p class="subtitle">
+                5 大经典深度强化学习算法（Off-Policy &amp; On-Policy）统一基于 <code>12×84×84</code> 原始 RGB 4 帧堆叠与
+                <code>512</code> 维 CNN 视觉特征编码器端到端训练，全面对比收敛过程、样本效率与 <strong>200 管道</strong>实机通关表现。
+              </p>
+            </div>
+            <div class="hero-meta" id="hardware-badges"></div>
           </div>
-          <div class="compare-controls">
-            <button class="btn" id="sync-play-btn">▶ 同步播放 / 暂停</button>
-            <button class="btn btn-secondary" id="sync-restart-btn">↺ 同步重播</button>
-            <div class="speed-group" id="sync-speed-group">
-              <button class="speed-btn" data-rate="0.5">0.5x</button>
-              <button class="speed-btn active" data-rate="1">1x</button>
-              <button class="speed-btn" data-rate="2">2x</button>
+
+          <div class="kpi-grid" id="kpi-grid"></div>
+        </div>
+      </header>
+
+      <main class="container">
+        <!-- Section 1: Final Results Leaderboard -->
+        <section id="leaderboard" class="section">
+          <div class="section-head">
+            <div>
+              <h2>一、最终评估成绩排行榜（Final Benchmark Leaderboard）</h2>
+              <p>每个算法加载训练最优权重进行 10 局确定性测试（Greedy Policy），以真实通过管道数（Pipes）为核心指标。</p>
+            </div>
+            <div class="legend-pills">
+              <span class="badge badge-off">Off-Policy 异策略</span>
+              <span class="badge badge-on">On-Policy 同策略</span>
+              <span class="badge badge-pass">达成 200+ 管道目标</span>
             </div>
           </div>
-          <div class="compare-select">
-            <label>右屏算法：</label>
-            <select id="compare-right-select"></select>
-          </div>
-        </div>
-        <div class="compare-stage">
-          <div class="compare-pane">
-            <div class="compare-pane-head" id="compare-left-meta"></div>
-            <video id="compare-left-video" controls muted playsinline></video>
-          </div>
-          <div class="compare-pane">
-            <div class="compare-pane-head" id="compare-right-meta"></div>
-            <video id="compare-right-video" controls muted playsinline></video>
-          </div>
-        </div>
-      </div>
-    </section>
 
-    <!-- Section 3: Interactive Training Curves -->
-    <section id="curves" class="section">
-      <div class="section-head">
-        <div>
-          <h2>三、训练过程与样本效率可视化（Training Dynamics）</h2>
-          <p>支持开关单个算法曲线、切换横轴（环境交互步数 vs 训练时间）以及调节 EMA 平滑强度，鼠标悬停查看精确数值。</p>
-        </div>
-      </div>
+          <div class="card table-wrap">
+            <table class="data-table" id="leaderboard-table">
+              <thead>
+                <tr>
+                  <th>排名</th>
+                  <th>算法</th>
+                  <th>策略范式</th>
+                  <th>评估均分 (Mean ± Std)</th>
+                  <th>最高过管</th>
+                  <th>200 管道达成</th>
+                  <th>录屏成绩</th>
+                  <th>训练步数 / 耗时</th>
+                  <th>首达 50 / 200 管步数</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
 
-      <div class="card controls-bar">
-        <div class="algo-toggles" id="algo-toggles"></div>
-        <div class="chart-controls-right">
-          <div class="control-item">
-            <span>横轴：</span>
-            <div class="pill-switch" id="xaxis-switch">
-              <button class="active" data-x="step">Steps 步数</button>
-              <button data-x="wall_time">Time 分钟</button>
+          <div class="card" style="margin-top: 18px;">
+            <div class="card-title">最终评估平均过管数横向对比（虚线 = 200 管道目标）</div>
+            <div id="leaderboard-bars" class="bar-list"></div>
+          </div>
+        </section>
+
+        <!-- Section 2: Gameplay MP4 Theater -->
+        <section id="videos" class="section">
+          <div class="section-head">
+            <div>
+              <h2>二、实机游戏界面录制展播（Fixed 200-Pipe MP4 Theater）</h2>
+              <p>采用原生 Pygame 高清画面渲染 + H.264 MP4 编码（200 管长局自动 4x 加速为 60 FPS 流畅展示，顶部附实时得分 HUD）。</p>
+            </div>
+            <div class="tab-group" id="video-mode-tabs">
+              <button class="tab-btn active" data-mode="grid">全部算法总览</button>
+              <button class="tab-btn" data-mode="compare">双屏同屏对比</button>
             </div>
           </div>
-          <div class="control-item">
-            <span>平滑 (EMA): <strong id="smooth-label">0.35</strong></span>
-            <input type="range" id="smooth-slider" min="0" max="0.85" step="0.05" value="0.35" />
+
+          <div id="video-grid-view" class="video-grid"></div>
+
+          <div id="video-compare-view" class="card hidden">
+            <div class="compare-toolbar">
+              <div class="compare-select">
+                <label>左屏算法：</label>
+                <select id="compare-left-select"></select>
+              </div>
+              <div class="compare-controls">
+                <button class="btn" id="sync-play-btn">▶ 同步播放 / 暂停</button>
+                <button class="btn btn-secondary" id="sync-restart-btn">↺ 同步重播</button>
+                <div class="speed-group" id="sync-speed-group">
+                  <button class="speed-btn" data-rate="0.5">0.5x</button>
+                  <button class="speed-btn active" data-rate="1">1x</button>
+                  <button class="speed-btn" data-rate="2">2x</button>
+                </div>
+              </div>
+              <div class="compare-select">
+                <label>右屏算法：</label>
+                <select id="compare-right-select"></select>
+              </div>
+            </div>
+            <div class="compare-stage">
+              <div class="compare-pane">
+                <div class="compare-pane-head" id="compare-left-meta"></div>
+                <video id="compare-left-video" controls muted playsinline></video>
+              </div>
+              <div class="compare-pane">
+                <div class="compare-pane-head" id="compare-right-meta"></div>
+                <video id="compare-right-video" controls muted playsinline></video>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
+        </section>
 
-      <div class="charts-primary">
-        <div class="card chart-card">
-          <div class="card-title">定期确定性评估得分曲线（Eval Mean Pipes · 虚线为 200 管道目标）</div>
-          <div class="chart-box" id="chart-eval-score"></div>
-        </div>
-        <div class="card chart-card">
-          <div class="card-title">训练期滚动平均过管数（Train Rolling Mean · Last 20 Episodes）</div>
-          <div class="chart-box" id="chart-train-score"></div>
-        </div>
-      </div>
-
-      <div class="charts-secondary">
-        <div class="card chart-card">
-          <div class="card-title">训练期滚动累计奖励（Mean Episode Reward）</div>
-          <div class="chart-box" id="chart-train-reward"></div>
-        </div>
-        <div class="card chart-card">
-          <div class="card-title">Off-Policy 诊断：平均 Q 值估计（DQN vs D3QN）</div>
-          <div class="chart-box" id="chart-offpolicy-q"></div>
-        </div>
-        <div class="card chart-card">
-          <div class="card-title">On-Policy 诊断：策略熵演化（PPO / A2C / REINFORCE）</div>
-          <div class="chart-box" id="chart-onpolicy-ent"></div>
-        </div>
-        <div class="card chart-card">
-          <div class="card-title">样本效率：突破 10 / 50 / 100 / 200 管道所需环境步数</div>
-          <div class="chart-box" id="chart-milestones"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Section 4: CNN Vision Pipeline & Algorithm Comparison -->
-    <section id="vision" class="section">
-      <div class="section-head">
-        <div>
-          <h2>四、CNN 视觉提取管线与 Off-Policy / On-Policy 机理对比</h2>
-          <p>所有 5 个算法均采用完全一致的端到端视觉观测预处理与 512 维 CNN 特征主干，确保公平对比算法本质差异。</p>
-        </div>
-      </div>
-
-      <div class="vision-grid">
-        <div class="card">
-          <div class="card-title">原始游戏画面（288×512 RGB）</div>
-          <div class="vision-img-wrap">
-            <img id="img-vision-raw" alt="Raw Flappy Bird RGB Frame" />
+        <!-- Section 3: Interactive Training Curves -->
+        <section id="curves" class="section">
+          <div class="section-head">
+            <div>
+              <h2>三、训练过程与样本效率可视化（Training Dynamics）</h2>
+              <p>支持开关单个算法曲线、切换横轴（环境交互步数 vs 训练时间）以及调节 EMA 平滑强度，鼠标悬停查看精确数值。</p>
+            </div>
           </div>
-          <p class="caption">裁剪底部静态滚动地面（保留上方 404×288 有效飞行区域），避免无关背景干扰。</p>
-        </div>
-        <div class="card">
-          <div class="card-title">CNN 实际输入：连续 4 帧 RGB 彩色堆叠（12×84×84 = 84,672 像素，保留绿色管道与蓝天的高对比度）</div>
-          <div class="vision-img-wrap">
-            <img id="img-vision-stack" alt="4-frame stacked 84x84 RGB input" />
+
+          <div class="card controls-bar">
+            <div class="algo-toggles" id="algo-toggles"></div>
+            <div class="chart-controls-right">
+              <div class="control-item">
+                <span>横轴：</span>
+                <div class="pill-switch" id="xaxis-switch">
+                  <button class="active" data-x="step">Steps 步数</button>
+                  <button data-x="wall_time">Time 分钟</button>
+                </div>
+              </div>
+              <div class="control-item">
+                <span>平滑 (EMA): <strong id="smooth-label">0.35</strong></span>
+                <input type="range" id="smooth-slider" min="0" max="0.85" step="0.05" value="0.35" />
+              </div>
+            </div>
           </div>
-          <div class="cnn-pipeline-flow">
-            <div class="pipe-node"><span>Input (4×RGB)</span><strong>12 × 84 × 84</strong></div>
-            <div class="pipe-arrow">→</div>
-            <div class="pipe-node"><span>Conv1 (8×8, s4)</span><strong>32 × 20 × 20</strong></div>
-            <div class="pipe-arrow">→</div>
-            <div class="pipe-node"><span>Conv2 (4×4, s2)</span><strong>64 × 9 × 9</strong></div>
-            <div class="pipe-arrow">→</div>
-            <div class="pipe-node"><span>Conv3 (3×3, s1)</span><strong>64 × 7 × 7</strong></div>
-            <div class="pipe-arrow">→</div>
-            <div class="pipe-node highlight"><span>Visual Latent</span><strong>512-D (≥ 64)</strong></div>
+
+          <div class="charts-primary">
+            <div class="card chart-card">
+              <div class="card-title">定期确定性评估得分曲线（Eval Mean Pipes · 虚线为 200 管道目标）</div>
+              <div class="chart-box" id="chart-eval-score"></div>
+            </div>
+            <div class="card chart-card">
+              <div class="card-title">训练期滚动平均过管数（Train Rolling Mean · Last 20 Episodes）</div>
+              <div class="chart-box" id="chart-train-score"></div>
+            </div>
           </div>
+
+          <div class="charts-secondary">
+            <div class="card chart-card">
+              <div class="card-title">训练期滚动累计奖励（Mean Episode Reward）</div>
+              <div class="chart-box" id="chart-train-reward"></div>
+            </div>
+            <div class="card chart-card">
+              <div class="card-title">Off-Policy 诊断：平均 Q 值估计（DQN vs D3QN）</div>
+              <div class="chart-box" id="chart-offpolicy-q"></div>
+            </div>
+            <div class="card chart-card">
+              <div class="card-title">On-Policy 诊断：策略熵演化（PPO / A2C / REINFORCE）</div>
+              <div class="chart-box" id="chart-onpolicy-ent"></div>
+            </div>
+            <div class="card chart-card">
+              <div class="card-title">样本效率：突破 10 / 50 / 100 / 200 管道所需环境步数</div>
+              <div class="chart-box" id="chart-milestones"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 4: CNN Vision Pipeline & Algorithm Comparison -->
+        <section id="vision" class="section">
+          <div class="section-head">
+            <div>
+              <h2>四、CNN 视觉提取管线与 Off-Policy / On-Policy 机理对比</h2>
+              <p>所有 5 个算法均采用完全一致的端到端视觉观测预处理与 512 维 CNN 特征主干，确保公平对比算法本质差异。</p>
+            </div>
+          </div>
+
+          <div class="vision-grid">
+            <div class="card">
+              <div class="card-title">原始游戏画面（288×512 RGB）</div>
+              <div class="vision-img-wrap">
+                <img id="img-vision-raw" alt="Raw Flappy Bird RGB Frame" />
+              </div>
+              <p class="caption">裁剪底部静态滚动地面（保留上方 404×288 有效飞行区域），避免无关背景干扰。</p>
+            </div>
+            <div class="card">
+              <div class="card-title">CNN 实际输入：连续 4 帧 RGB 彩色堆叠（12×84×84 = 84,672 像素，保留绿色管道与蓝天的高对比度）</div>
+              <div class="vision-img-wrap">
+                <img id="img-vision-stack" alt="4-frame stacked 84x84 RGB input" />
+              </div>
+              <div class="cnn-pipeline-flow">
+                <div class="pipe-node"><span>Input (4×RGB)</span><strong>12 × 84 × 84</strong></div>
+                <div class="pipe-arrow">→</div>
+                <div class="pipe-node"><span>Conv1 (8×8, s4)</span><strong>32 × 20 × 20</strong></div>
+                <div class="pipe-arrow">→</div>
+                <div class="pipe-node"><span>Conv2 (4×4, s2)</span><strong>64 × 9 × 9</strong></div>
+                <div class="pipe-arrow">→</div>
+                <div class="pipe-node"><span>Conv3 (3×3, s1)</span><strong>64 × 7 × 7</strong></div>
+                <div class="pipe-arrow">→</div>
+                <div class="pipe-node highlight"><span>Visual Latent</span><strong>512-D (≥ 64)</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card table-wrap" style="margin-top: 18px;">
+            <div class="card-title">5 大 CNN 深度强化学习算法机理与优缺点对照</div>
+            <table class="data-table" id="taxonomy-table">
+              <thead>
+                <tr>
+                  <th>算法</th>
+                  <th>范式</th>
+                  <th>核心更新目标</th>
+                  <th>样本复用机制</th>
+                  <th>网络输出头</th>
+                  <th>优势与局限</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Section 5: Hyperparameters & Reproducibility -->
+        <section id="configs" class="section">
+          <div class="section-head">
+            <div>
+              <h2>五、完整超参数配置与复现命令（Reproducibility）</h2>
+              <p>全部超参数与硬件指标直接由本次实验的 <code>results/*/summary.json</code> 自动汇总。</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="tab-group" id="config-tabs"></div>
+            <div id="config-content" class="config-grid"></div>
+            <div class="cli-box" id="cli-commands"></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <div class="container">
+          <span>Flappy Bird CNN Deep RL Benchmark · Generated at <strong id="generated-at">—</strong></span>
+          <span><a href="advanced.html" style="color:#38bdf8;text-decoration:none;">前往 Part 2 进阶 200 管演进录 →</a></span>
         </div>
-      </div>
-
-      <div class="card table-wrap" style="margin-top: 18px;">
-        <div class="card-title">5 大 CNN 深度强化学习算法机理与优缺点对照</div>
-        <table class="data-table" id="taxonomy-table">
-          <thead>
-            <tr>
-              <th>算法</th>
-              <th>范式</th>
-              <th>核心更新目标</th>
-              <th>样本复用机制</th>
-              <th>网络输出头</th>
-              <th>优势与局限</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- Section 5: Hyperparameters & Reproducibility -->
-    <section id="configs" class="section">
-      <div class="section-head">
-        <div>
-          <h2>五、完整超参数配置与复现命令（Reproducibility）</h2>
-          <p>全部超参数与硬件指标直接由本次实验的 <code>results/*/summary.json</code> 自动汇总。</p>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="tab-group" id="config-tabs"></div>
-        <div id="config-content" class="config-grid"></div>
-        <div class="cli-box" id="cli-commands"></div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="footer">
-    <div class="container">
-      <span>Flappy Bird CNN Deep RL Benchmark · Generated at <strong id="generated-at">—</strong></span>
-      <span>Repo: <code>~/Downloads/rl_ground/flappy-bird-rl</code> · Conda Env: <code>flappy-rl</code></span>
+      </footer>
     </div>
-  </footer>
+  </div>
 
   <div class="tooltip hidden" id="chart-tooltip"></div>
 
-  <script src="data/report_data.js?v=2"></script>
-  <script src="app.js?v=2"></script>
+  <script src="data/report_data.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

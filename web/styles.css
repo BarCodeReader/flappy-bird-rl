@@ -789,6 +789,150 @@ code {
   }
 }
 
+/* Left Sidebar Layout & ScrollSpy */
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 244px;
+  background: rgba(11, 17, 32, 0.96);
+  border-right: 1px solid var(--border);
+  padding: 22px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow-y: auto;
+  z-index: 100;
+  backdrop-filter: blur(12px);
+}
+
+.sidebar-brand {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sidebar-brand-eyebrow {
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  font-weight: 800;
+  color: var(--sky);
+}
+
+.sidebar-brand-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: #f8fafc;
+  margin-top: 3px;
+}
+
+.sidebar-group-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #64748b;
+  margin-bottom: 8px;
+  padding-left: 8px;
+}
+
+.sidebar-links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: #94a3b8;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  transition: all 0.15s ease;
+}
+
+.sidebar-link:hover {
+  color: #f8fafc;
+  background: rgba(30, 41, 59, 0.75);
+}
+
+.sidebar-link.active {
+  color: #fff;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(52, 211, 153, 0.14));
+  border-color: rgba(56, 189, 248, 0.42);
+}
+
+.sidebar-link .nav-num {
+  font-size: 11px;
+  font-family: "SF Mono", Menlo, monospace;
+  color: var(--sky);
+  min-width: 18px;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: 11.5px;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+.main-shell {
+  flex: 1;
+  min-width: 0;
+  margin-left: 244px;
+}
+
+.main-shell .container {
+  max-width: 1240px;
+}
+
+@media (max-width: 1080px) {
+  .app-shell {
+    flex-direction: column;
+  }
+  .sidebar {
+    position: sticky;
+    top: 0;
+    width: 100%;
+    height: auto;
+    bottom: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    gap: 10px;
+  }
+  .sidebar-brand {
+    padding-bottom: 8px;
+  }
+  .sidebar-links {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .sidebar-link {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+  .sidebar-footer {
+    display: none;
+  }
+  .main-shell {
+    margin-left: 0;
+  }
+}
+
 /* Part 1 <-> Part 2 Page Switcher & Advanced Lab Journal Styles */
 .top-page-switch {
   display: inline-flex;

@@ -704,6 +704,28 @@
     if (state.activeConfigAlgo) drawTab(state.activeConfigAlgo);
   }
 
+  // ScrollSpy for left sidebar TOC
+  function initScrollSpy() {
+    const links = Array.from(document.querySelectorAll("#sidebar-toc .sidebar-link"));
+    if (!links.length) return;
+    const sections = links
+      .map((a) => document.querySelector(a.getAttribute("href")))
+      .filter(Boolean);
+
+    const onScroll = () => {
+      let currentId = sections[0]?.id;
+      const offset = window.scrollY + 140;
+      for (const sec of sections) {
+        if (sec.offsetTop <= offset) currentId = sec.id;
+      }
+      links.forEach((a) => {
+        a.classList.toggle("active", a.getAttribute("href") === `#${currentId}`);
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+  }
+
   // Boot
   renderHero();
   renderLeaderboard();
@@ -712,6 +734,7 @@
   renderAllCharts();
   renderVisionAndTaxonomy();
   renderConfigs();
+  initScrollSpy();
 
   window.addEventListener("resize", () => renderAllCharts());
 })();
