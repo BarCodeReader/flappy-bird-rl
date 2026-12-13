@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flappy Bird RL · 算法数学原理、架构与综合对比</title>
+  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="主导航">
+      <div class="sidebar-brand">
+        <div class="sidebar-brand-eyebrow">DEEP RL BENCHMARK</div>
+        <div class="sidebar-brand-title">Flappy Bird · CNN RL</div>
+      </div>
+
+      <div>
+        <div class="sidebar-group-title">实验篇章</div>
+        <div class="sidebar-links">
+          <a class="sidebar-link" href="index.html">📊 Part 1 · 基础 5 算法对比</a>
+          <a class="sidebar-link" href="advanced.html">🚀 Part 2 · 进阶 200 管演进</a>
+          <a class="sidebar-link active" href="algorithms.html">📚 Part 3 · 算法数学与架构</a>
+        </div>
+      </div>
+
+      <div>
+        <div class="sidebar-group-title">本页目录</div>
+        <nav class="sidebar-links" id="sidebar-toc">
+          <a class="sidebar-link active" href="#foundations"><span class="nav-num">01</span>RL 数学基础 (MDP)</a>
+          <a class="sidebar-link" href="#off-policy"><span class="nav-num">02</span>Off-Policy · DQN / D3QN</a>
+          <a class="sidebar-link" href="#on-policy"><span class="nav-num">03</span>On-Policy · REINFORCE / A2C / PPO</a>
+          <a class="sidebar-link" href="#vision-arch"><span class="nav-num">04</span>CNN 视觉骨干演进</a>
+          <a class="sidebar-link" href="#grand-matrix"><span class="nav-num">05</span>全维度雷达与综合对比</a>
+          <a class="sidebar-link" href="#selection-guide"><span class="nav-num">06</span>工程选型指南</a>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div>5 Algorithms · 3 CNN Gens</div>
+        <div>Math · Architecture · Trade-offs</div>
+      </div>
+    </aside>
+
+    <div class="main-shell">
+      <header class="hero">
+        <div class="container">
+          <div class="hero-top">
+            <div>
+              <div class="eyebrow">PART 3 · DEEP RL THEORY, MATHEMATICS &amp; ARCHITECTURE ATLAS</div>
+              <h1>深度强化学习算法全景：数学、架构与优缺点</h1>
+              <p class="subtitle">
+                系统梳理本项目中全部 <strong>5 大经典深度 RL 算法</strong>（<code>DQN</code>、<code>D3QN</code>、<code>REINFORCE</code>、<code>A2C</code>、<code>PPO</code>）
+                与 <strong>3 代 CNN 视觉骨干</strong>（<code>Nature-CNN</code> → <code>CoordConv + IMPALA ResNet</code>），结合数学推导、网络拓扑、交互式原理图与本项目 Part 1 / Part 2 实测数据进行全景对照。
+              </p>
+            </div>
+            <div class="hero-meta">
+              <span class="chip">Off-Policy: DQN · D3QN</span>
+              <span class="chip">On-Policy: REINFORCE · A2C · PPO</span>
+              <span class="chip">Visual: RGB Stack · CoordConv · IMPALA</span>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">两大优化范式</div>
+              <div class="kpi-value" style="color:#38bdf8">Value vs Policy</div>
+              <div class="kpi-sub">Bellman 价值自举（异策略）vs 策略梯度（同策略）</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">核心数学桥梁</div>
+              <div class="kpi-value" style="color:#a78bfa">TD · GAE · Clip</div>
+              <div class="kpi-sub">从高方差蒙特卡洛演进至低方差稳定信任域</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Part 1 实测冠军</div>
+              <div class="kpi-value" style="color:#fb7185">CNN-DQN</div>
+              <div class="kpi-sub">静态单色视觉环境：216.7 管（样本效率胜出）</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Part 2 实测冠军</div>
+              <div class="kpi-value" style="color:#34d399">IMPALA-PPO</div>
+              <div class="kpi-sub">变速双通道课程环境：81.3 管 / 100% 避弹 / 97.6% 吃蕉</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="container">
+        <!-- Section 1: MDP Foundations -->
+        <section id="foundations" class="section">
+          <div class="section-head">
+            <div>
+              <h2>一、强化学习数学基础：将 Flappy Bird 建模为视觉 MDP</h2>
+              <p>所有 5 个算法都求解同一个马尔可夫决策过程（MDP），区别在于“如何估计价值”以及“如何利用交互样本更新策略”。</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="algo-two-col">
+              <div>
+                <div class="card-title">1. MDP 五元组 \((\mathcal{S}, \mathcal{A}, \mathcal{P}, \mathcal{R}, \gamma)\) 在本项目中的定义</div>
+                <ul class="change-list" style="color:#cbd5e1;font-size:13.5px;">
+                  <li><strong>状态空间 \(\mathcal{S}\)（POMDP → MDP）</strong>：单张游戏截图只含位置、不含速度，属于部分可观测 POMDP。通过堆叠连续 4 帧 RGB 画面 \(s_t = [I_{t-3}, I_{t-2}, I_{t-1}, I_t] \in [0,255]^{12\times H\times W}\)，CNN 可从帧间光流直接推断小鸟垂直速度 \(v_y\)、重力加速度及红/蓝柱卷屏速度，恢复近似马尔可夫性。</li>
+                  <li><strong>动作空间 \(\mathcal{A}\)</strong>：离散二动作 \(\{0:\text{滑翔}, 1:\text{拍打}\}\)，配合 <code>frame_skip=2</code>（首帧执行动作、次帧滑翔），既杜绝无效连续双拍，又将信用分配视野缩短一半（约 18 决策步 / 柱）。</li>
+                  <li><strong>奖励函数 \(\mathcal{R}(s,a)\)</strong>：存活 <code>+0.05</code>、过管 <code>+2.0</code>、吃香蕉 <code>+2.0</code>、撞柱/触地 <code>-2.0</code>、撞炸弹 <code>-2.5</code>。确保“盲飞中线撞第 1 根柱”为负回报，避免局部最优。</li>
+                </ul>
+
+                <div class="math-block">
+                  <div class="math-label">核心目标：最大化期望折扣回报</div>
+                  $$G_t = \sum_{k=0}^{\infty} \gamma^k r_{t+k}, \qquad J(\pi) = \mathbb{E}_{\tau \sim \pi}\!\left[\sum_{t=0}^{T} \gamma^t r_t\right]$$
+                </div>
+
+                <div class="math-block">
+                  <div class="math-label">三大价值函数：V(s)、Q(s,a) 与优势函数 A(s,a)</div>
+                  $$V^\pi(s) = \mathbb{E}_\pi[G_t \mid s_t = s], \qquad Q^\pi(s,a) = \mathbb{E}_\pi[G_t \mid s_t = s, a_t = a]$$
+                  $$A^\pi(s,a) = Q^\pi(s,a) - V^\pi(s) \quad \text{(动作 } a \text{ 相比当前状态平均水平的净收益)}$$
+                </div>
+              </div>
+
+              <div>
+                <div class="card-title">2. 两大技术路线分叉图（Value-Based vs Policy-Based）</div>
+                <div class="svg-arch-box">
+                  <svg viewBox="0 0 460 320" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                      <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+                      </marker>
+                    </defs>
+                    <!-- Root -->
+                    <rect x="135" y="10" width="190" height="44" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.6"/>
+                    <text x="230" y="29" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="700">视觉 MDP (RGB 4帧堆叠)</text>
+                    <text x="230" y="45" text-anchor="middle" fill="#94a3b8" font-size="10.5">CNN 提取 512-D 视觉特征</text>
+
+                    <!-- Split lines -->
+                    <path d="M180,54 L115,92" stroke="#f59e0b" stroke-width="1.6" marker-end="url(#arr)"/>
+                    <path d="M280,54 L345,92" stroke="#38bdf8" stroke-width="1.6" marker-end="url(#arr)"/>
+
+                    <!-- Off-Policy Branch -->
+                    <rect x="20" y="96" width="190" height="44" rx="9" fill="rgba(245,158,11,0.14)" stroke="#f59e0b" stroke-width="1.4"/>
+                    <text x="115" y="114" text-anchor="middle" fill="#fcd34d" font-size="12" font-weight="700">Off-Policy · 价值派</text>
+                    <text x="115" y="130" text-anchor="middle" fill="#cbd5e1" font-size="10">Bellman 最优方程 + 经验回放</text>
+
+                    <path d="M115,140 L115,172" stroke="#f59e0b" stroke-width="1.4" marker-end="url(#arr)"/>
+                    <rect x="25" y="176" width="180" height="48" rx="8" fill="#0f172a" stroke="#fb7185" stroke-width="1.3"/>
+                    <text x="115" y="196" text-anchor="middle" fill="#fda4af" font-size="12" font-weight="700">CNN-DQN (2015)</text>
+                    <text x="115" y="213" text-anchor="middle" fill="#94a3b8" font-size="10">Replay Buffer + Target Net</text>
+
+                    <path d="M115,224 L115,252" stroke="#f59e0b" stroke-width="1.4" marker-end="url(#arr)"/>
+                    <rect x="25" y="256" width="180" height="52" rx="8" fill="#0f172a" stroke="#f59e0b" stroke-width="1.3"/>
+                    <text x="115" y="276" text-anchor="middle" fill="#fcd34d" font-size="12" font-weight="700">CNN-D3QN (Double+Dueling)</text>
+                    <text x="115" y="294" text-anchor="middle" fill="#94a3b8" font-size="10">去高估 + V(s)/A(s,a) 双流</text>
+
+                    <!-- On-Policy Branch -->
+                    <rect x="250" y="96" width="190" height="44" rx="9" fill="rgba(56,189,248,0.14)" stroke="#38bdf8" stroke-width="1.4"/>
+                    <text x="345" y="114" text-anchor="middle" fill="#7dd3fc" font-size="12" font-weight="700">On-Policy · 策略梯度派</text>
+                    <text x="345" y="130" text-anchor="middle" fill="#cbd5e1" font-size="10">直接优化参数化策略 π(a|s)</text>
+
+                    <path d="M345,140 L345,164" stroke="#38bdf8" stroke-width="1.4" marker-end="url(#arr)"/>
+                    <rect x="255" y="168" width="180" height="40" rx="8" fill="#0f172a" stroke="#34d399" stroke-width="1.3"/>
+                    <text x="345" y="185" text-anchor="middle" fill="#6ee7b7" font-size="11.5" font-weight="700">REINFORCE (纯蒙特卡洛)</text>
+                    <text x="345" y="200" text-anchor="middle" fill="#94a3b8" font-size="9.5">无偏但极高方差 (无 Critic)</text>
+
+                    <path d="M345,208 L345,228" stroke="#38bdf8" stroke-width="1.4" marker-end="url(#arr)"/>
+                    <rect x="255" y="232" width="180" height="36" rx="8" fill="#0f172a" stroke="#a78bfa" stroke-width="1.3"/>
+                    <text x="345" y="248" text-anchor="middle" fill="#c4b5fd" font-size="11.5" font-weight="700">A2C (+ Critic &amp; GAE)</text>
+                    <text x="345" y="261" text-anchor="middle" fill="#94a3b8" font-size="9.5">TD 降方差 · 10 路同步采样</text>
+
+                    <path d="M345,268 L345,284" stroke="#38bdf8" stroke-width="1.4" marker-end="url(#arr)"/>
+                    <rect x="255" y="286" width="180" height="30" rx="8" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="1.6"/>
+                    <text x="345" y="305" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="700">PPO (+ Clipped Surrogate)</text>
+                  </svg>
+                </div>
+                <p class="caption">
+                  <strong>核心区别</strong>：Off-Policy（异策略）允许把过去旧策略采集的数据存入 Replay Buffer 反复复用，样本效率极高；On-Policy（同策略）要求训练样本必须由当前最新策略采集，牺牲部分样本效率换取极强的非平稳/课程适应力与收敛稳定性。
+                </p>
+              </div>
+            </div>
+
+            <!-- Interactive Widget 1: Gamma Horizon Simulator -->
+            <div class="widget-card">
+              <div class="widget-head">
+                <div>
+                  <strong style="color:#7dd3fc">🎛️ 交互实验 1：折扣因子 \(\gamma\) 如何决定 Flappy Bird 的“前瞻视野”？</strong>
+                  <div style="font-size:12.5px;color:#94a3b8;margin-top:2px;">拖动 \(\gamma\) 观察未来 1~8 根柱子（每柱约 18 步）的过管奖励在当前时刻的折扣权重与理论最优 \(Q^*\) 上限。</div>
+                </div>
+                <div class="widget-controls">
+                  <label>折扣因子 \(\gamma\): <strong id="gamma-val" style="color:#38bdf8">0.990</strong></label>
+                  <input type="range" id="gamma-slider" min="0.80" max="0.995" step="0.005" value="0.99" />
+                  <span class="chip" id="gamma-stats">有效视野: 100 步 (~5.6 柱) · 理论 Q* ≈ 16.1</span>
+                </div>
+              </div>
+              <div id="gamma-chart" style="height:175px;width:100%;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 2: Off-Policy Deep Dive -->
+        <section id="off-policy" class="section">
+          <div class="section-head">
+            <div>
+              <h2>二、Off-Policy 价值派深度剖析：DQN 与 Double Dueling DQN</h2>
+              <p>基于 Bellman 最优性原理直接学习动作价值函数 \(Q_\theta(s,a)\)，执行时只需贪心取 \(\arg\max_a Q_\theta(s,a)\)。</p>
+            </div>
+          </div>
+
+          <!-- DQN -->
+          <article class="card algo-deep-card" style="border-left: 4px solid #fb7185;">
+            <div class="algo-deep-head">
+              <div>
+                <div class="timeline-step-tag" style="color:#fb7185">OFF-POLICY · VALUE-BASED CLASSIC</div>
+                <h3>1. CNN-DQN（Deep Q-Network · Mnih et al., Nature 2015）</h3>
+              </div>
+              <div class="timeline-badges">
+                <span class="badge badge-off">Off-Policy</span>
+                <span class="badge badge-pass">Part 1 冠军 · 216.7 管</span>
+              </div>
+            </div>
+
+            <div class="algo-two-col">
+              <div>
+                <p style="margin-top:0;font-size:13.5px;color:#cbd5e1;">
+                  DQN 用深度卷积网络逼近最优动作价值函数 \(Q^*(s,a)\)，并通过 <strong>Experience Replay（经验回放）</strong> 打破连续帧之间的强相关性、通过 <strong>Target Network（目标网络）</strong> 冻结自举目标防止训练发散。
+                </p>
+
+                <div class="math-block">
+                  <div class="math-label">Bellman 最优 TD 目标与 Huber 损失（Smooth L1）</div>
+                  $$y_t^{\text{DQN}} = r_t + \gamma (1 - d_t) \max_{a' \in \mathcal{A}} Q_{\theta^-}(s_{t+1}, a')$$
+                  $$\mathcal{L}(\theta) = \mathbb{E}_{(s,a,r,s',d) \sim \mathcal{D}}\!\left[\,\text{Huber}_\delta\!\Big(Q_\theta(s,a) - y_t^{\text{DQN}}\Big)\,\right]$$
+                </div>
+
+                <div class="pros-cons-grid">
+                  <div class="pros-box">
+                    <h5>✅ 核心优势</h5>
+                    <ul>
+                      <li><strong>样本效率极高</strong>：一条视觉转移 \((s,a,r,s')\) 可被回放采样几十次，Part 1 仅 125k 步即达 183.8 管。</li>
+                      <li><strong>动作离散且确定</strong>：推理期直接 \(\arg\max Q\)，无策略采样抖动，微操极精准。</li>
+                      <li><strong>实现简洁稳定</strong>：配合 <code>uint8</code> 内存缓冲 + Huber Loss + 学习率退火非常稳健。</li>
+                    </ul>
+                  </div>
+                  <div class="cons-box">
+                    <h5>⚠️ 局限与风险</h5>
+                    <ul>
+                      <li><strong>Q 值过高估计</strong>：\(\mathbb{E}[\max Q] \ge \max \mathbb{E}[Q]\) 会在噪声下产生系统性正向偏差。</li>
+                      <li><strong>分布漂移 / 遗忘</strong>：若 \(\varepsilon\) 降得过低且无学习率退火，后期经验池过于单一易出现性能回撤。</li>
+                      <li><strong>仅限离散动作</strong>：无法直接处理连续控制空间。</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div class="card-title">网络与数据流架构（<code>dqn/agent.py</code>）</div>
+                <div class="svg-arch-box">
+                  <svg viewBox="0 0 430 225" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="12" y="18" width="90" height="58" rx="8" fill="#1e293b" stroke="#38bdf8"/>
+                    <text x="57" y="42" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">4×RGB Stack</text>
+                    <text x="57" y="59" text-anchor="middle" fill="#94a3b8" font-size="9.5">12×84×84 uint8</text>
+
+                    <path d="M102,47 L126,47" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr)"/>
+
+                    <rect x="130" y="18" width="128" height="58" rx="8" fill="#1e293b" stroke="#fb7185"/>
+                    <text x="194" y="40" text-anchor="middle" fill="#fda4af" font-size="11" font-weight="700">Nature CNN Backbone</text>
+                    <text x="194" y="56" text-anchor="middle" fill="#94a3b8" font-size="9.5">32(8/4)→64(4/2)→64(3/1)</text>
+                    <text x="194" y="69" text-anchor="middle" fill="#cbd5e1" font-size="9.5">Linear(3136 → 512)</text>
+
+                    <path d="M258,47 L282,47" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr)"/>
+
+                    <rect x="286" y="18" width="132" height="58" rx="8" fill="rgba(251,113,133,0.16)" stroke="#fb7185"/>
+                    <text x="352" y="40" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">Q-Head (512→2)</text>
+                    <text x="352" y="56" text-anchor="middle" fill="#fde68a" font-size="10">Q(s, 0) vs Q(s, 1)</text>
+                    <text x="352" y="69" text-anchor="middle" fill="#94a3b8" font-size="9">argmax / ε-greedy (p=0.12)</text>
+
+                    <!-- Replay & Target -->
+                    <rect x="12" y="114" width="185" height="92" rx="8" fill="#0f172a" stroke="#475569"/>
+                    <text x="104" y="135" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="700">uint8 Replay Buffer (50k)</text>
+                    <text x="104" y="153" text-anchor="middle" fill="#94a3b8" font-size="9.5">存储 (s, a, r, s', term) 压缩 4× 内存</text>
+                    <text x="104" y="170" text-anchor="middle" fill="#94a3b8" font-size="9.5">每 4 环境步随机采样 B=64 更新</text>
+                    <text x="104" y="187" text-anchor="middle" fill="#6ee7b7" font-size="9.5">截断 (truncated) 不置 done=1</text>
+
+                    <rect x="220" y="114" width="198" height="92" rx="8" fill="#0f172a" stroke="#f59e0b"/>
+                    <text x="319" y="135" text-anchor="middle" fill="#fcd34d" font-size="11" font-weight="700">Hard-Synced Target Net θ⁻</text>
+                    <text x="319" y="153" text-anchor="middle" fill="#94a3b8" font-size="9.5">每 2,000 梯度步硬同步 θ⁻ ← θ</text>
+                    <text x="319" y="170" text-anchor="middle" fill="#94a3b8" font-size="9.5">计算 y = r + γ max Q_target(s', a')</text>
+                    <text x="319" y="187" text-anchor="middle" fill="#fda4af" font-size="9.5">Huber Loss + LR 线性退火</text>
+                  </svg>
+                </div>
+                <div class="empirical-note">
+                  <strong>本项目实战印证：</strong>加入 <code>explore_flap_prob=0.12</code>、<code>ε_end=0.04</code> 与学习率退火后，CNN-DQN 在 Part 1 仅用 250k 步即以 <strong>216.7 管均分（8/10 局 ≥200 管）</strong> 夺得基础版冠军。
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- D3QN -->
+          <article class="card algo-deep-card" style="border-left: 4px solid #f59e0b;">
+            <div class="algo-deep-head">
+              <div>
+                <div class="timeline-step-tag" style="color:#f59e0b">OFF-POLICY · DOUBLE + DUELING ENHANCEMENT</div>
+                <h3>2. CNN-D3QN（Double + Dueling DQN · van Hasselt &amp; Wang, 2016）</h3>
+              </div>
+              <div class="timeline-badges">
+                <span class="badge badge-off">Off-Policy</span>
+                <span class="badge badge-pass">50k 步即破百管 · 极速起飞</span>
+              </div>
+            </div>
+
+            <div class="algo-two-col">
+              <div>
+                <p style="margin-top:0;font-size:13.5px;color:#cbd5e1;">
+                  D3QN 将两项经典改进合二为一：<strong>Double DQN</strong> 将“选动作”与“评价值”解耦以消除过高估计；<strong>Dueling 架构</strong> 将 \(Q(s,a)\) 显式拆解为“当前局势好不好 \(V(s)\)”与“此刻拍翅膀比滑翔好多少 \(A(s,a)\)”。这在 Flappy Bird 中尤为契合——大部分空中滑翔帧中动作差异很小，但状态价值 \(V(s)\) 至关重要！
+                </p>
+
+                <div class="math-block">
+                  <div class="math-label">Double DQN 解耦目标 + Dueling 均值中心化聚合 + Polyak 软更新</div>
+                  $$y_t^{\text{Double}} = r_t + \gamma (1-d_t)\, Q_{\theta^-}\!\Big(s_{t+1},\ \arg\max_{a'} Q_\theta(s_{t+1}, a')\Big)$$
+                  $$Q_\theta(s,a) = V_\theta(s) + \left(A_\theta(s,a) - \frac{1}{|\mathcal{A}|}\sum_{a'} A_\theta(s,a')\right)$$
+                  $$\theta^- \leftarrow \tau \theta + (1-\tau)\theta^- \qquad (\tau = 0.005 \sim 0.008)$$
+                </div>
+
+                <div class="pros-cons-grid">
+                  <div class="pros-box">
+                    <h5>✅ 核心优势</h5>
+                    <ul>
+                      <li><strong>冷启动极快</strong>：Part 1 仅 <strong>50k 步（5 分钟）</strong> 即过 101 管，样本效率比 PPO 快 4.5 倍。</li>
+                      <li><strong>状态价值泛化强</strong>：每次更新任意动作都能同步改进公共状态价值 \(V(s)\)。</li>
+                      <li><strong>平滑目标更新</strong>：Polyak 软更新消除周期性硬同步带来的 Loss 阶跃震荡。</li>
+                    </ul>
+                  </div>
+                  <div class="cons-box">
+                    <h5>⚠️ 局限与风险</h5>
+                    <ul>
+                      <li><strong>单步计算开销高</strong>：每次更新需 3 次前向传播（在线 \(s\)、在线 \(s'\)、目标 \(s'\)），在深层 IMPALA ResNet 下显著拖慢吞吐。</li>
+                      <li><strong>不耐课程分布突变</strong>：Part 2 课程阶段切换时，回放池内旧分布样本会造成 Q 目标短期非平稳。</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div class="card-title">Dueling 双流拓扑结构（<code>d3qn/agent.py</code> &amp; <code>advanced/networks.py</code>）</div>
+                <div class="svg-arch-box">
+                  <svg viewBox="0 0 430 225" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="10" y="75" width="108" height="72" rx="8" fill="#1e293b" stroke="#38bdf8"/>
+                    <text x="64" y="102" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">CNN Backbone</text>
+                    <text x="64" y="119" text-anchor="middle" fill="#94a3b8" font-size="9.5">Nature / IMPALA</text>
+                    <text x="64" y="135" text-anchor="middle" fill="#7dd3fc" font-size="10">512-D Latent</text>
+
+                    <path d="M118,96 L154,54" stroke="#34d399" stroke-width="1.6" marker-end="url(#arr)"/>
+                    <path d="M118,126 L154,168" stroke="#f59e0b" stroke-width="1.6" marker-end="url(#arr)"/>
+
+                    <!-- Value stream -->
+                    <rect x="158" y="24" width="132" height="62" rx="8" fill="rgba(52,211,153,0.12)" stroke="#34d399"/>
+                    <text x="224" y="46" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700">Value Stream V(s)</text>
+                    <text x="224" y="62" text-anchor="middle" fill="#cbd5e1" font-size="9.5">512 → 256 → 1 (标量)</text>
+                    <text x="224" y="77" text-anchor="middle" fill="#94a3b8" font-size="9">评估当前高度/管口安全度</text>
+
+                    <!-- Advantage stream -->
+                    <rect x="158" y="136" width="132" height="62" rx="8" fill="rgba(245,158,11,0.12)" stroke="#f59e0b"/>
+                    <text x="224" y="158" text-anchor="middle" fill="#fcd34d" font-size="11" font-weight="700">Advantage Stream A(s,a)</text>
+                    <text x="224" y="174" text-anchor="middle" fill="#cbd5e1" font-size="9.5">512 → 256 → 2 (动作优势)</text>
+                    <text x="224" y="189" text-anchor="middle" fill="#94a3b8" font-size="9">衡量此刻拍打 vs 滑翔净优势</text>
+
+                    <path d="M290,55 L322,102" stroke="#34d399" stroke-width="1.6" marker-end="url(#arr)"/>
+                    <path d="M290,167 L322,122" stroke="#f59e0b" stroke-width="1.6" marker-end="url(#arr)"/>
+
+                    <!-- Aggregator -->
+                    <rect x="326" y="74" width="94" height="76" rx="10" fill="rgba(56,189,248,0.16)" stroke="#38bdf8" stroke-width="1.5"/>
+                    <text x="373" y="99" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">中心化聚合</text>
+                    <text x="373" y="117" text-anchor="middle" fill="#bae6fd" font-size="10">V + (A − Ā)</text>
+                    <text x="373" y="136" text-anchor="middle" fill="#fde68a" font-size="10">→ Q(s, a)</text>
+                  </svg>
+                </div>
+                <div class="empirical-note">
+                  <strong>本项目实战印证：</strong>Part 1 50k 步即过 101 管并录出 200/200 通关视频；Part 2 对照实验仅 180k 步达成 <strong>100% 炸弹回避与 97.4% 香蕉收集</strong>（最高 100 管），但在多阶段课程中因 3 次前向开销与旧回放样本滞后惜败于 V3-PPO。
+                </div>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Section 3: On-Policy Deep Dive -->
+        <section id="on-policy" class="section">
+          <div class="section-head">
+            <div>
+              <h2>三、On-Policy 策略派演进：REINFORCE → A2C → PPO</h2>
+              <p>理解现代深度 RL 最精彩的一条数学演进线：从无偏但方差爆炸的蒙特卡洛，一步步加入 Critic、GAE 与 Clip 信任域，成就复杂视觉任务之王。</p>
+            </div>
+          </div>
+
+          <!-- REINFORCE -->
+          <article class="card algo-deep-card" style="border-left: 4px solid #34d399;">
+            <div class="algo-deep-head">
+              <div>
+                <div class="timeline-step-tag" style="color:#34d399">ON-POLICY · PURE MONTE CARLO POLICY GRADIENT</div>
+                <h3>1. CNN-REINFORCE（Williams, 1992 · 带 EMA Baseline）</h3>
+              </div>
+              <div class="timeline-badges">
+                <span class="badge badge-on">On-Policy</span>
+                <span class="badge badge-base">理论基石 · Part 1 均分 1.1 管</span>
+              </div>
+            </div>
+
+            <div class="algo-two-col">
+              <div>
+                <p style="margin-top:0;font-size:13.5px;color:#cbd5e1;">
+                  REINFORCE 是最纯粹的策略梯度算法：不训练任何 Critic 价值网络，而是等整局游戏结束后计算真实蒙特卡洛回报 \(G_t\)，利用 <strong>Log-Derivative Trick</strong> 直接提高高回报轨迹中动作的对数概率。减去与动作无关的标量基线 \(b\) 在数学上严格保持无偏（\(\mathbb{E}[\nabla_\theta \log \pi_\theta(a|s)\cdot b] = b\nabla_\theta \sum_a \pi_\theta(a|s) = 0\)）并降低梯度方差。
+                </p>
+
+                <div class="math-block">
+                  <div class="math-label">策略梯度定理与 REINFORCE (with Baseline)</div>
+                  $$\nabla_\theta J(\theta) = \mathbb{E}_{\tau \sim \pi_\theta}\!\left[\sum_{t=0}^{T-1} \nabla_\theta \log \pi_\theta(a_t \mid s_t)\,\big(G_t - b\big)\right], \qquad G_t = \sum_{k=0}^{T-t-1} \gamma^k r_{t+k}$$
+                </div>
+              </div>
+
+              <div>
+                <div class="pros-cons-grid" style="margin-top:0;">
+                  <div class="pros-box">
+                    <h5>✅ 核心优势</h5>
+                    <ul>
+                      <li><strong>无偏梯度估计</strong>：使用真实整局回报 \(G_t\)，无自举偏差（No Bootstrapping Bias）。</li>
+                      <li><strong>结构极简</strong>：仅需一个 Policy 网络，是理解所有策略梯度方法的最佳起点。</li>
+                    </ul>
+                  </div>
+                  <div class="cons-box">
+                    <h5>⚠️ 局限与致命痛点</h5>
+                    <ul>
+                      <li><strong>方差极大</strong>：第 50 步一次误拍导致坠毁，会连带惩罚前面 49 步的正确操作。</li>
+                      <li><strong>像素 CNN 极难收敛</strong>：必须跑完完整回合才能更新，样本效率极低。</li>
+                    </ul>
+                  </div>
+                </div>
+                <div class="empirical-note">
+                  <strong>本项目实战印证：</strong>在 600k 步（22,112 局）原始 RGB 像素训练中，回报稳步从 <code>-1.45 → -0.53</code>、10 局均分 <strong>1.1 管</strong>（每局均能过第 1 根柱，显著优于随机 0.1 管），但受限于无 Critic 高方差难以突破长局瓶颈——恰好与加 Critic 后的 A2C 形成 37 倍差距的教材级对照！
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- A2C -->
+          <article class="card algo-deep-card" style="border-left: 4px solid #a78bfa;">
+            <div class="algo-deep-head">
+              <div>
+                <div class="timeline-step-tag" style="color:#a78bfa">ON-POLICY · SYNCHRONOUS ACTOR-CRITIC + GAE</div>
+                <h3>2. CNN-A2C（Advantage Actor-Critic · Mnih et al., 2016）</h3>
+              </div>
+              <div class="timeline-badges">
+                <span class="badge badge-on">On-Policy</span>
+                <span class="badge badge-pass">Part 1 训练峰值 250 管</span>
+              </div>
+            </div>
+
+            <div class="algo-two-col">
+              <div>
+                <p style="margin-top:0;font-size:13.5px;color:#cbd5e1;">
+                  A2C 解决了 REINFORCE 的两大痛点：1）引入 <strong>Critic 状态价值网络 \(V_\phi(s)\)</strong>，通过单步 TD 误差与 <strong>GAE（广义优势估计）</strong> 将方差大幅压低，且无需等到回合结束即可每 \(n=16\) 步在线更新；2）用 10 路并行环境同步采样打破单轨迹相关性，并加入熵正则 \(H(\pi)\) 防止策略过早坍塌。
+                </p>
+
+                <div class="math-block">
+                  <div class="math-label">TD 残差、GAE 广义优势与联合目标函数</div>
+                  $$\delta_t = r_t + \gamma (1 - d_t) V_\phi(s_{t+1}) - V_\phi(s_t)$$
+                  $$\hat{A}_t^{\text{GAE}(\gamma,\lambda)} = \sum_{l=0}^{n-1} (\gamma \lambda)^l \delta_{t+l} \quad (\lambda=0\text{ 为低方差 TD(0)，}\lambda=1\text{ 为无偏 MC})$$
+                  $$\mathcal{L}_{\text{A2C}} = -\mathbb{E}\!\left[\log \pi_\theta(a_t|s_t)\,\hat{A}_t\right] + c_v\,\mathbb{E}\!\left[\text{Huber}(V_\phi(s_t) - \hat{R}_t)\right] - c_e\,\mathbb{E}\!\left[H(\pi_\theta(\cdot|s_t))\right]$$
+                </div>
+              </div>
+
+              <div>
+                <div class="pros-cons-grid" style="margin-top:0;">
+                  <div class="pros-box">
+                    <h5>✅ 核心优势</h5>
+                    <ul>
+                      <li><strong>方差骤降、吞吐极高</strong>：10 路并行下吞吐达 ~680 steps/s，18 分钟即在 Part 1 打出单局 250 管。</li>
+                      <li><strong>偏差-方差可控</strong>：\(\lambda=0.95\) 在低方差 TD 与低偏差 MC 间取得黄金平衡。</li>
+                    </ul>
+                  </div>
+                  <div class="cons-box">
+                    <h5>⚠️ 局限与风险</h5>
+                    <ul>
+                      <li><strong>无步长保护</strong>：单次梯度过大（尤其遭遇异常高优势样本时）容易把好策略“一脚踢崩”，导致评估曲线剧烈波动。</li>
+                      <li><strong>数据只用 1 次</strong>：每批 160 步样本仅做 1 次梯度更新即丢弃，样本利用率低于 PPO。</li>
+                    </ul>
+                  </div>
+                </div>
+                <div class="empirical-note">
+                  <strong>本项目实战印证：</strong>加入 Critic + GAE 后，A2C 从 REINFORCE 的 1.1 管飙升至 <strong>40.6 管均分 / 133 管录屏 / 训练期单局 250 管上限</strong>，但缺乏信任域裁剪使其最终稳定性明显弱于 PPO。
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- PPO -->
+          <article class="card algo-deep-card" style="border-left: 4px solid #38bdf8;">
+            <div class="algo-deep-head">
+              <div>
+                <div class="timeline-step-tag" style="color:#38bdf8">ON-POLICY · PROXIMAL POLICY OPTIMIZATION (FLAGSHIP)</div>
+                <h3>3. CNN-PPO（Proximal Policy Optimization · Schulman et al., 2017）</h3>
+              </div>
+              <div class="timeline-badges">
+                <span class="badge badge-on">On-Policy</span>
+                <span class="badge badge-pass">Part 1: 206.7 管 · Part 2 总冠军: 81.3 管</span>
+              </div>
+            </div>
+
+            <div class="algo-two-col">
+              <div>
+                <p style="margin-top:0;font-size:13.5px;color:#cbd5e1;">
+                  PPO 是当今深度强化学习（包括 RLHF 与机器人控制）的工业标准基石。它在 A2C + GAE 的基础上，利用 <strong>重要性采样比率 \(r_t(\theta)\)</strong> 允许同一批 Rollout 数据进行 <strong>4 个 Epoch × 5 Minibatch</strong> 的高效复用，同时通过 <strong>Clipped Surrogate（截断代理目标）</strong> 在 \([1-\varepsilon, 1+\varepsilon]\) 区间外直接截断梯度，用极简的一阶代码实现了近似 TRPO 二阶信任域的稳健更新！
+                </p>
+
+                <div class="math-block">
+                  <div class="math-label">重要性采样比率与 PPO-Clip 悲观下界目标</div>
+                  $$r_t(\theta) = \frac{\pi_\theta(a_t \mid s_t)}{\pi_{\theta_{\text{old}}}(a_t \mid s_t)}$$
+                  $$L^{\text{CLIP}}(\theta) = \mathbb{E}_t\!\left[\min\!\Big(r_t(\theta)\hat{A}_t,\ \text{clip}\!\big(r_t(\theta),\, 1-\varepsilon,\, 1+\varepsilon\big)\,\hat{A}_t\Big)\right]$$
+                </div>
+
+                <div class="pros-cons-grid">
+                  <div class="pros-box">
+                    <h5>✅ 核心优势</h5>
+                    <ul>
+                      <li><strong>极强稳定性</strong>：Clip 阻止破坏性大步更新，适合长程训练与精细调优（V3 收紧 \(\varepsilon=0.08\) 极其稳健）。</li>
+                      <li><strong>天然契合课程学习</strong>：严格 On-Policy 意味着环境切换到新课程阶段时，旧分布数据零残留、瞬时适应！</li>
+                      <li><strong>高吞吐可扩展</strong>：10 路并行 Rollout + 大 Batch GPU 矩阵运算，无缝支撑 200 万参数 IMPALA ResNet。</li>
+                    </ul>
+                  </div>
+                  <div class="cons-box">
+                    <h5>⚠️ 局限与风险</h5>
+                    <ul>
+                      <li><strong>前期样本效率低于 DQN/D3QN</strong>：在简单固定环境中需要比 Off-Policy 多 2~4 倍交互步数。</li>
+                      <li><strong>对熵系数与 Advantage 标准化敏感</strong>：需避免熵过早坍塌至盲飞局部最优。</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div class="card-title">Actor-Critic 架构与 PPO 多轮复用流程</div>
+                <div class="svg-arch-box">
+                  <svg viewBox="0 0 430 225" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="10" y="16" width="128" height="60" rx="8" fill="#1e293b" stroke="#38bdf8"/>
+                    <text x="74" y="38" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="700">10× Parallel Envs</text>
+                    <text x="74" y="54" text-anchor="middle" fill="#cbd5e1" font-size="9.5">Rollout T=128 步</text>
+                    <text x="74" y="68" text-anchor="middle" fill="#94a3b8" font-size="9">Batch = 1,280 转移</text>
+
+                    <path d="M138,46 L162,46" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr)"/>
+
+                    <rect x="166" y="16" width="122" height="60" rx="8" fill="#1e293b" stroke="#a78bfa"/>
+                    <text x="227" y="38" text-anchor="middle" fill="#c4b5fd" font-size="11" font-weight="700">GAE 计算模块</text>
+                    <text x="227" y="54" text-anchor="middle" fill="#cbd5e1" font-size="9.5">γ=0.99, λ=0.95</text>
+                    <text x="227" y="68" text-anchor="middle" fill="#94a3b8" font-size="9">计算 Â_t 与回报 R̂_t</text>
+
+                    <path d="M288,46 L312,46" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr)"/>
+
+                    <rect x="316" y="16" width="104" height="60" rx="8" fill="rgba(56,189,248,0.16)" stroke="#38bdf8"/>
+                    <text x="368" y="38" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">4 Epochs × 5 MB</text>
+                    <text x="368" y="54" text-anchor="middle" fill="#bae6fd" font-size="9.5">Minibatch = 256</text>
+                    <text x="368" y="68" text-anchor="middle" fill="#6ee7b7" font-size="9">Clip ε ∈ [0.08,0.15]</text>
+
+                    <!-- Decoupled Towers -->
+                    <rect x="10" y="112" width="134" height="92" rx="8" fill="#0f172a" stroke="#38bdf8"/>
+                    <text x="77" y="138" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">Visual Backbone</text>
+                    <text x="77" y="156" text-anchor="middle" fill="#7dd3fc" font-size="9.5">Part 1: Nature CNN</text>
+                    <text x="77" y="172" text-anchor="middle" fill="#6ee7b7" font-size="9.5">Part 2: CoordConv</text>
+                    <text x="77" y="187" text-anchor="middle" fill="#6ee7b7" font-size="9.5">+ 4-Stage IMPALA</text>
+
+                    <path d="M144,138 L178,132" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#arr)"/>
+                    <path d="M144,178 L178,184" stroke="#a78bfa" stroke-width="1.5" marker-end="url(#arr)"/>
+
+                    <rect x="182" y="108" width="238" height="44" rx="8" fill="rgba(56,189,248,0.12)" stroke="#38bdf8"/>
+                    <text x="301" y="127" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="700">Actor Tower (512→256→2) + Bias [+1.2, -1.2]</text>
+                    <text x="301" y="143" text-anchor="middle" fill="#cbd5e1" font-size="9.5">输出 Categorical π_θ(a|s) · 8% 初始拍打先验防撞顶</text>
+
+                    <rect x="182" y="162" width="238" height="44" rx="8" fill="rgba(167,139,250,0.12)" stroke="#a78bfa"/>
+                    <text x="301" y="181" text-anchor="middle" fill="#c4b5fd" font-size="11" font-weight="700">Critic Tower (512→256→1) 独立解耦</text>
+                    <text x="301" y="197" text-anchor="middle" fill="#cbd5e1" font-size="9.5">隔离变速/炸弹价值剧烈波动，防止污染策略特征</text>
+                  </svg>
+                </div>
+                <div class="empirical-note">
+                  <strong>本项目实战印证：</strong>Part 1 均分 <strong>206.7 管</strong>（7/10 局打满 250 上限）；Part 2 进阶多阶段课程环境下以 <strong>81.3 管均分、最高 216 管、100% 避弹、97.6% 吃香蕉、满 200 管通关 MP4</strong> 强势夺冠！
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive Widget 2: PPO Clip Visualizer -->
+            <div class="widget-card">
+              <div class="widget-head">
+                <div>
+                  <strong style="color:#7dd3fc">🎛️ 交互实验 2：PPO-Clip 截断代理目标 \(L^{\text{CLIP}}(r)\) 实时演示</strong>
+                  <div style="font-size:12.5px;color:#94a3b8;margin-top:2px;">切换好动作（\(\hat{A} > 0\)）与坏动作（\(\hat{A} < 0\)），拖动 \(\varepsilon\)，观察绿色实线如何在 \([1-\varepsilon, 1+\varepsilon]\) 外变平（梯度归零，锁死安全更新边界）。</div>
+                </div>
+                <div class="widget-controls">
+                  <div class="pill-switch" id="ppo-adv-switch">
+                    <button class="active" data-adv="1">好动作 (Â = +1)</button>
+                    <button data-adv="-1">坏动作 (Â = -1)</button>
+                  </div>
+                  <label>裁剪半径 \(\varepsilon\): <strong id="ppo-eps-val" style="color:#34d399">0.15</strong></label>
+                  <input type="range" id="ppo-eps-slider" min="0.05" max="0.30" step="0.01" value="0.15" />
+                </div>
+              </div>
+              <div id="ppo-clip-chart" style="height:210px;width:100%;"></div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Section 4: CNN Visual Backbone Evolution -->
+        <section id="vision-arch" class="section">
+          <div class="section-head">
+            <div>
+              <h2>四、视觉骨干演进与 4 条关键工程洞察（Part 1 → Part 2）</h2>
+              <p>在像素级深度强化学习中，“RL 算法”与“视觉表征架构”同等关键。下面是本项目从真实实验失败中总结出的 3 代架构迭代。</p>
+            </div>
+          </div>
+
+          <div class="gen-grid">
+            <div class="gen-card" style="border-top: 3px solid #94a3b8;">
+              <div class="timeline-step-tag" style="color:#94a3b8">GEN 1 · PART 1 &amp; PART 2 V0</div>
+              <h4>Nature-DQN 3 层浅卷积</h4>
+              <div style="font-size:12.5px;color:#cbd5e1;">
+                <code>12×84×84</code> → <code>Conv 32(8×8,s4)</code> → <code>64(4×4,s2)</code> → <code>64(3×3,s1)</code> → <code>512-D</code>
+                <br/>参数量：<strong>1.70M</strong>
+              </div>
+              <p style="font-size:13px;color:#94a3b8;margin:0;">
+                经典单色恒速场景（Part 1）表现极佳（206~216 管），但迁移至 Part 2 后仅得 <strong>3.2 管</strong>——首层 <code>8×8 stride=4</code> 过度压缩空间细节，会模糊小炸弹/香蕉且缺少归一化层抵抗红/蓝/绿颜色突变。
+              </p>
+            </div>
+
+            <div class="gen-card" style="border-top: 3px solid #a78bfa;">
+              <div class="timeline-step-tag" style="color:#a78bfa">GEN 2 · PART 2 V1</div>
+              <h4>3 阶段 CoordConv + IMPALA</h4>
+              <div style="font-size:12.5px;color:#cbd5e1;">
+                <code>14×96×96 (+XY)</code> → <code>3×[Conv3×3 + MaxPool + 2 ResBlocks]</code> → <code>64×12×12</code> → <code>LN 512-D</code> + <strong>双塔解耦</strong>
+                <br/>参数量：<strong>5.38M</strong>
+              </div>
+              <p style="font-size:13px;color:#94a3b8;margin:0;">
+                实现 <strong>17.7 倍飞跃</strong>（56.3 管 / 单局最高 247 管 / 97.8% 避弹）！但 <code>9216→512</code> 单层全连接独占 470 万参数，导致 MPS 训练缓慢且高维展平易过拟合。
+              </p>
+            </div>
+
+            <div class="gen-card" style="border-top: 3px solid #34d399;">
+              <div class="timeline-step-tag" style="color:#34d399">GEN 3 · PART 2 V2 &amp; V3 FINAL</div>
+              <h4>4 阶段紧凑型 CoordConv-IMPALA</h4>
+              <div style="font-size:12.5px;color:#cbd5e1;">
+                <code>14×96×96 (+XY)</code> → <code>4×[IMPALA Stage]</code> → <code>64×6×6 (2304)</code> → <code>LN 512-D</code> + <strong>课程学习</strong>
+                <br/>参数量：<strong>2.02M（瘦身 2.7×）</strong>
+              </div>
+              <p style="font-size:13px;color:#94a3b8;margin:0;">
+                加 1 级残差下采样把展平维度压至 <code>2304</code>，兼顾小目标锐度与跨颜色/跨速泛化；配合双通道+红管课程学习，在 V3-PPO 达成 <strong>81.3 管 / 100% 避弹 / 97.6% 吃香蕉</strong>！
+              </p>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top: 18px;">
+            <div class="card-title">本项目沉淀的 4 条关键实战工程法则</div>
+            <div class="decision-grid">
+              <div class="decision-card">
+                <h4 style="color:#38bdf8">1. RGB 完胜灰度（亮度公式实证）</h4>
+                <p>Flappy Bird 蓝天 RGB(78,192,202) 灰度亮度 <strong>159.0</strong>，绿柱 RGB(115,191,46) 灰度亮度 <strong>151.8</strong>——转灰度几乎隐身！保留 4 帧 RGB (12 通道) 释放出 156 级蓝色通道对比度，瞬间打破 1.5 管魔咒。</p>
+              </div>
+              <div class="decision-card">
+                <h4 style="color:#34d399">2. 物理先验破解冷启动</h4>
+                <p>默认 50% 随机拍打会瞬间撞顶坠毁。策略头初始化偏置 <code>[+1.2, -1.2]</code>（~8% 拍打概率）以及 DQN 随机探索 <code>p_flap=0.12</code>，零作弊前提下让小鸟从第 1 局就能平稳滑过管口。</p>
+              </div>
+              <div class="decision-card">
+                <h4 style="color:#f59e0b">3. 课程学习攻克 10% 长尾稀有事件</h4>
+                <p>双通道炸弹仅占 10% 时，直接训练很难收集足够样本。通过 <code>45%→25%→10%</code> 双通道课程与 <code>55%→25%</code> 红管加速课程，直接将炸弹回避率推至 100%（74/74）。</p>
+              </div>
+              <div class="decision-card">
+                <h4 style="color:#a78bfa">4. 区分 Terminated 与 Truncated</h4>
+                <p>触发分数上限截断不是死亡！在 Replay Buffer 与 GAE 中只对真实碰撞 <code>terminated</code> 置零未来价值，而对 <code>truncated</code> 正确自举 \(V(s_{\text{final}})\)，防止长局价值函数畸变。</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 5: Grand Comparison Matrix & Interactive Radar -->
+        <section id="grand-matrix" class="section">
+          <div class="section-head">
+            <div>
+              <h2>五、全维度能力雷达图与 5 算法终极综合对比</h2>
+              <p>点击下方算法胶囊开关，交互式对比各算法在 6 个核心工程与实测维度上的综合实力。</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="radar-layout">
+              <div>
+                <div class="algo-toggles" id="radar-toggles" style="margin-bottom:12px;"></div>
+                <div id="radar-chart" style="width:100%;height:340px;"></div>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>算法</th>
+                      <th>范式</th>
+                      <th>样本效率</th>
+                      <th>稳定性</th>
+                      <th>课程适应</th>
+                      <th>Part 1 实测</th>
+                      <th>Part 2 实测</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><span class="algo-dot" style="background:#fb7185"></span><strong>CNN-DQN</strong></td>
+                      <td><span class="badge badge-off">Off-Policy</span></td>
+                      <td>★★★★☆</td>
+                      <td>★★★★☆</td>
+                      <td>★★★☆☆</td>
+                      <td><strong style="color:#34d399">216.7 管 (#1)</strong></td>
+                      <td>—（升级为 D3QN）</td>
+                    </tr>
+                    <tr>
+                      <td><span class="algo-dot" style="background:#f59e0b"></span><strong>CNN-D3QN</strong></td>
+                      <td><span class="badge badge-off">Off-Policy</span></td>
+                      <td><strong style="color:#fcd34d">★★★★★</strong></td>
+                      <td>★★★☆☆</td>
+                      <td>★★★☆☆</td>
+                      <td>91.4 管 (50k破百)</td>
+                      <td>36.8 管 (100%避弹)</td>
+                    </tr>
+                    <tr>
+                      <td><span class="algo-dot" style="background:#34d399"></span><strong>REINFORCE</strong></td>
+                      <td><span class="badge badge-on">On-Policy</span></td>
+                      <td>★☆☆☆☆</td>
+                      <td>★★☆☆☆</td>
+                      <td>★★☆☆☆</td>
+                      <td>1.1 管 (无Critic)</td>
+                      <td>—（不适合像素进阶）</td>
+                    </tr>
+                    <tr>
+                      <td><span class="algo-dot" style="background:#a78bfa"></span><strong>CNN-A2C</strong></td>
+                      <td><span class="badge badge-on">On-Policy</span></td>
+                      <td>★★★☆☆</td>
+                      <td>★★★☆☆</td>
+                      <td>★★★★☆</td>
+                      <td>40.6 管 (峰值250)</td>
+                      <td>—（升级为 PPO）</td>
+                    </tr>
+                    <tr>
+                      <td><span class="algo-dot" style="background:#38bdf8"></span><strong>CNN-PPO</strong></td>
+                      <td><span class="badge badge-on">On-Policy</span></td>
+                      <td>★★★☆☆</td>
+                      <td><strong style="color:#7dd3fc">★★★★★</strong></td>
+                      <td><strong style="color:#34d399">★★★★★</strong></td>
+                      <td><strong>206.7 管 (#2)</strong></td>
+                      <td><strong style="color:#34d399">81.3 管 (#1 冠军)</strong></td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <div class="analysis-box" style="margin-top:14px;">
+                  <strong>🏆 为什么 Part 1 与 Part 2 出现“冠亚军反转”？</strong><br/>
+                  Part 1 是<strong>静态单一分布</strong>，Off-Policy 经验回放池里所有历史样本始终有效，因此 <strong>CNN-DQN</strong> 凭借高数据复用率小胜 PPO；
+                  而 Part 2 引入了<strong>多阶段课程切换 + 深层 IMPALA ResNet + 红蓝动态变速</strong>，经验回放池会残留旧课程样本且每步需 3 次大网络前向，
+                  而 <strong>On-Policy IMPALA-PPO</strong> 每次更新只用当前最新分布样本、配合 Clip 信任域无缝衔接热启动课程，从而实现反超！
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 6: Practical Selection Guide -->
+        <section id="selection-guide" class="section">
+          <div class="section-head">
+            <div>
+              <h2>六、实战工程选型指南（When to Use Which?）</h2>
+              <p>面向实际强化学习项目的一页式决策建议。</p>
+            </div>
+          </div>
+
+          <div class="decision-grid">
+            <div class="decision-card" style="border-top:3px solid #38bdf8;">
+              <h4>🥇 默认首选：PPO + 紧凑型 IMPALA ResNet</h4>
+              <p>只要环境仿真速度快（支持多进程并行），或者涉及多阶段课程学习、动态物理变化、多目标奖励塑形或连续动作空间，<strong>PPO 永远是最稳健、最省心的第一选择</strong>。</p>
+            </div>
+            <div class="decision-card" style="border-top:3px solid #f59e0b;">
+              <h4>⚡ 交互昂贵 / 静态离散任务：DQN / D3QN</h4>
+              <p>当环境单步交互非常耗时（无法大量并行）、动作空间小且分布平稳时，<strong>Off-Policy DQN / D3QN</strong> 能用 1/3~1/5 的交互步数快速达到极高精度（务必配合 LR 退火与非零探索下限）。</p>
+            </div>
+            <div class="decision-card" style="border-top:3px solid #a78bfa;">
+              <h4>🔬 教学与消融实验基准：REINFORCE &amp; A2C</h4>
+              <p>不要在复杂视觉生产任务中直接上纯蒙特卡洛 REINFORCE；但将 <strong>REINFORCE → A2C → PPO</strong> 并排实测，是理解“Critic 降方差”与“Clip 信任域”最直观的实验设计。</p>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <div class="container">
+          <span>Flappy Bird Deep RL · Theory, Math &amp; Architecture Atlas</span>
+          <span>
+            <a href="index.html" style="color:#38bdf8;text-decoration:none;margin-right:16px;">← Part 1 基础对比</a>
+            <a href="advanced.html" style="color:#34d399;text-decoration:none;">Part 2 进阶演进录 →</a>
+          </span>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script src="algorithms.js?v=1"></script>
+</body>
+</html>

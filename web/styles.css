@@ -1152,3 +1152,206 @@ code {
   color: #e2e8f0;
 }
 
+/* Part 3: Algorithms Theory, Math & Interactive Widgets */
+.math-block {
+  background: #0a1020;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--sky);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin: 12px 0;
+  overflow-x: auto;
+  font-size: 14.5px;
+}
+
+.math-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--sky);
+  margin-bottom: 6px;
+}
+
+.algo-deep-card {
+  padding: 22px 24px;
+  margin-bottom: 20px;
+}
+
+.algo-deep-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+
+.algo-deep-head h3 {
+  margin: 4px 0 0;
+  font-size: 20px;
+}
+
+.algo-two-col {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 20px;
+}
+
+.pros-cons-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.pros-box,
+.cons-box {
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 13px;
+}
+
+.pros-box {
+  background: rgba(52, 211, 153, 0.08);
+  border: 1px solid rgba(52, 211, 153, 0.28);
+}
+
+.cons-box {
+  background: rgba(251, 113, 133, 0.08);
+  border: 1px solid rgba(251, 113, 133, 0.28);
+}
+
+.pros-box h5,
+.cons-box h5 {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+}
+
+.pros-box h5 { color: #6ee7b7; }
+.cons-box h5 { color: #fda4af; }
+
+.pros-box ul,
+.cons-box ul {
+  margin: 0;
+  padding-left: 16px;
+  color: #cbd5e1;
+}
+
+.pros-box li,
+.cons-box li {
+  margin-bottom: 4px;
+}
+
+.svg-arch-box {
+  background: #0a1020;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.svg-arch-box svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.widget-card {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.95), rgba(11, 17, 32, 0.98));
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  margin-top: 18px;
+}
+
+.widget-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.widget-controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #cbd5e1;
+}
+
+.gen-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.gen-card {
+  background: #0f172a;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gen-card h4 {
+  margin: 0;
+  font-size: 15.5px;
+}
+
+.radar-layout {
+  display: grid;
+  grid-template-columns: 420px 1fr;
+  gap: 20px;
+  align-items: center;
+}
+
+.decision-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.decision-card {
+  background: #0f172a;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.decision-card h4 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.decision-card p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.empirical-note {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  font-size: 12.5px;
+  color: #fde68a;
+}
+
+@media (max-width: 960px) {
+  .algo-two-col,
+  .pros-cons-grid,
+  .gen-grid,
+  .radar-layout {
+    grid-template-columns: 1fr;
+  }
+}
+

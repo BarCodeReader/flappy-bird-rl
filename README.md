@@ -2,9 +2,10 @@
 
 端到端 **纯视觉 CNN 深度强化学习** Flappy Bird 项目，系统实现并横向对比 5 大经典 **Off-Policy** 与 **On-Policy** 深度强化学习算法，并在 Part 2 中进一步挑战 **红蓝动态变速 + 10% 三段式双通道 + 炸弹/香蕉** 进阶环境，完整记录从 `V0` 到 `V3` 的架构演进。
 
-> 🌐 **在线交互式对比展示页（开启 GitHub Pages 后直接访问）**：
+> 🌐 **在线交互式对比展示页（GitHub Pages）**：
 > - Part 1 基础 5 算法对比：https://barcodereader.github.io/flappy-bird-rl/web/index.html
 > - Part 2 进阶 200 管演进录：https://barcodereader.github.io/flappy-bird-rl/web/advanced.html
+> - Part 3 算法数学与架构全解：https://barcodereader.github.io/flappy-bird-rl/web/algorithms.html
 
 ## 核心特点
 
@@ -63,7 +64,7 @@ python -m ppo.eval --episodes 10 --target-pipes 200 --record
 python -m scripts.watch --algo ppo --render
 ```
 
-### 5. 启动本地 Range 网页服务（含 Part 1 基础对比 & Part 2 进阶演进录）
+### 5. 启动本地 Range 网页服务（含 Part 1 基础对比 · Part 2 进阶演进录 · Part 3 算法原理）
 
 ```bash
 python -m scripts.build_report
@@ -71,6 +72,7 @@ python -m advanced.build_advanced_report
 python -m scripts.serve_web
 # Part 1 基础 5 算法对比：http://127.0.0.1:8765/
 # Part 2 进阶 200 管演进录：http://127.0.0.1:8765/advanced.html
+# Part 3 算法数学与架构全解：http://127.0.0.1:8765/algorithms.html
 ```
 
 ## Part 2 · 进阶挑战（`advanced/`）
