@@ -1,6 +1,10 @@
 # Flappy Bird · CNN Deep RL Benchmark
 
-端到端 **纯视觉 CNN 深度强化学习** Flappy Bird 项目，系统实现并横向对比 5 大经典 **Off-Policy** 与 **On-Policy** 深度强化学习算法。
+端到端 **纯视觉 CNN 深度强化学习** Flappy Bird 项目，系统实现并横向对比 5 大经典 **Off-Policy** 与 **On-Policy** 深度强化学习算法，并在 Part 2 中进一步挑战 **红蓝动态变速 + 10% 三段式双通道 + 炸弹/香蕉** 进阶环境，完整记录从 `V0` 到 `V3` 的架构演进。
+
+> 🌐 **在线交互式对比展示页（开启 GitHub Pages 后直接访问）**：
+> - Part 1 基础 5 算法对比：https://barcodereader.github.io/flappy-bird-rl/web/index.html
+> - Part 2 进阶 200 管演进录：https://barcodereader.github.io/flappy-bird-rl/web/advanced.html
 
 ## 核心特点
 
